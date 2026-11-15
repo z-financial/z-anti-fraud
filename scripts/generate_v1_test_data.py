@@ -4,7 +4,9 @@
 import argparse
 import base64
 import json
+import random
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -15,6 +17,8 @@ COUNT_RULE = "transfer-out-count-24h-limit"
 SINGLE_RULE = "transfer-single-amount-limit"
 SOURCE = "urn:service:transfers"
 LIMITS = {AMOUNT_RULE: 500_000, COUNT_RULE: 50, SINGLE_RULE: 100_000}
+DEFAULT_SEED = 20261110
+DEFAULT_AS_OF = "2026-11-10T12:00:00.000Z"
 FILES = ("history.jsonl", "requests.jsonl", "expected.jsonl", "manifest.json",
          "schema.sql", "seed.sql")
 
@@ -38,27 +42,32 @@ class Scenario:
     expected_count: int
     matched_rules: tuple[str, ...]
     history: list[Transfer] = field(default_factory=list)
+    submit_to_history_after_evaluation: bool = False
 
 
 def iso_time(value: datetime) -> str:
     return value.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
+def make_scenario(run_id, as_of, name, description, amounts, current, rules=(), *, minutes=None):
+    prefix = f"{run_id}:{name}"
+    sender = f"{prefix}:sender"
+    candidate = Transfer(f"{prefix}:current", f"{prefix}:current-op",
+                         sender, f"{prefix}:recipient", current, as_of)
+    if minutes is None:
+        minutes = range(1, len(amounts) + 1)
+    history = [Transfer(f"{prefix}:history-{i:03d}", f"{prefix}:operation-{i:03d}",
+                        sender, f"{prefix}:recipient-{i:03d}", amount,
+                        as_of - timedelta(minutes=offset))
+               for i, (amount, offset) in enumerate(zip(amounts, minutes, strict=True))]
+    return Scenario(name, description, candidate, sum(amounts), len(amounts), tuple(rules), history)
+
+
 def build_scenarios(run_id: str, as_of: datetime) -> list[Scenario]:
     scenarios = []
 
     def case(name, description, amounts, current, rules=()):
-        prefix = f"{run_id}:{name}"
-        sender = f"{prefix}:sender"
-        candidate = Transfer(f"{prefix}:current", f"{prefix}:current-op",
-                             sender, f"{prefix}:recipient", current, as_of)
-        history = [Transfer(
-            f"{prefix}:history-{i:03d}", f"{prefix}:operation-{i:03d}", sender,
-            f"{prefix}:recipient-{i:03d}", amount,
-            as_of - timedelta(minutes=i + 1),
-        ) for i, amount in enumerate(amounts)]
-        scenario = Scenario(name, description, candidate, sum(amounts),
-                            len(amounts), tuple(rules), history)
+        scenario = make_scenario(run_id, as_of, name, description, amounts, current, rules)
         scenarios.append(scenario)
         return scenario
 
@@ -132,9 +141,84 @@ def build_scenarios(run_id: str, as_of: datetime) -> list[Scenario]:
     return scenarios
 
 
-def history_totals(scenario: Scenario) -> tuple[int, int]:
+def build_demo_scenarios(run_id: str, as_of: datetime, seed: int) -> list[Scenario]:
+    scenarios = build_scenarios(run_id, as_of)
+    rng = random.Random(seed)
+
+    def add(name, index, description, current, projected_amount, projected_count, rules=()):
+        count = projected_count - 1
+        total = projected_amount - current
+        amounts = []
+        if count:
+            cuts = sorted(rng.sample(range(1, total), count - 1))
+            endpoints = [0, *cuts, total]
+            amounts = [right - left for left, right in zip(endpoints, endpoints[1:])]
+        minutes = rng.sample(range(1, 24 * 60), count)
+        scenarios.append(make_scenario(run_id, as_of, f"{name}-{index:03d}", description,
+                                       amounts, current, rules, minutes=minutes))
+
+    for name, quota, low, high in (("new-sender", 25, 0, 0),
+                                   ("occasional-sender", 55, 1, 8),
+                                   ("active-sender", 20, 9, 40)):
+        for index in range(1, quota + 1):
+            count = rng.randint(low, high)
+            band = rng.choices([(100, 5_000), (5_001, 25_000), (25_001, 75_000)],
+                               weights=[70, 25, 5])[0]
+            current = rng.randint(*band)
+            history = rng.randint(count * 100, min(count * 25_000, 400_000 - current))
+            add(name, index, "Routine transfer with varied outgoing history.",
+                current, current + history, count + 1)
+
+    # D and C occupy one near-amount ALLOW and one amount-only BLOCK slot below.
+    for name, quota in (("near-amount", 7), ("near-count", 9), ("near-single", 9)):
+        for index in range(1, quota + 1):
+            current = rng.randint(95_000, 99_998) if name == "near-single" else rng.randint(1_000, 75_000)
+            projected_amount = (rng.randint(475_000, 499_998) if name == "near-amount"
+                                else current + rng.randint(5_000, 200_000))
+            projected_count = rng.randint(47, 49) if name == "near-count" else rng.randint(2, 30)
+            add(name, index, "Close to one rule threshold with no alert.",
+                current, projected_amount, projected_count)
+
+    for name, quota, rules in (
+        ("amount-only", 17, (AMOUNT_RULE,)),
+        ("count-only", 15, (COUNT_RULE,)),
+        ("single-only", 11, (SINGLE_RULE,)),
+        ("amount-count", 2, (AMOUNT_RULE, COUNT_RULE)),
+        ("amount-single", 2, (AMOUNT_RULE, SINGLE_RULE)),
+        ("count-single", 2, (COUNT_RULE, SINGLE_RULE)),
+        ("three-alerts", 2, (AMOUNT_RULE, COUNT_RULE, SINGLE_RULE)),
+    ):
+        for index in range(1, quota + 1):
+            current = (rng.randint(100_002, 155_000) if SINGLE_RULE in rules
+                       else rng.randint(1_000, 90_000))
+            projected_amount = (rng.randint(500_002, 700_000) if AMOUNT_RULE in rules
+                                else current + rng.randint(5_000, 220_000))
+            projected_count = rng.randint(52, 65) if COUNT_RULE in rules else rng.randint(2, 40)
+            add(name, index, "Seeded variation of a specific alert combination.",
+                current, projected_amount, projected_count, rules)
+
+    prefix = f"{run_id}:rolling-window"
+
+    def same_sender(name, amount, time):
+        return Transfer(f"{prefix}:{name}", f"{prefix}:{name}-op", f"{prefix}:sender",
+                        f"{prefix}:recipient", amount, time)
+
+    a = same_sender("a", 100_000, as_of - timedelta(hours=24))
+    b = same_sender("b", 330_000, as_of - timedelta(hours=23))
+    c = same_sender("c", 80_000, as_of)
+    d = same_sender("d", 80_000, as_of + timedelta(minutes=1))
+    scenarios.extend([
+        Scenario("rolling-window-c", "A is exactly 24 hours old and its amount counts.",
+                 c, 430_000, 2, (AMOUNT_RULE,), [a, b], submit_to_history_after_evaluation=True),
+        Scenario("rolling-window-d", "A has aged out. The blocked submission C still counts.",
+                 d, 410_000, 2, ()),
+    ])
+    return scenarios
+
+
+def history_totals(scenario: Scenario, history=None) -> tuple[int, int]:
     """Independent check against declared scenario totals; identical deliveries deduplicate."""
-    unique = {transfer.event_id: transfer for transfer in scenario.history}
+    unique = {item.event_id: item for item in (scenario.history if history is None else history)}
     eligible = [transfer for transfer in unique.values()
                 if transfer.sender == scenario.current.sender
                 and scenario.current.time - timedelta(hours=24) <= transfer.time < scenario.current.time
@@ -143,8 +227,9 @@ def history_totals(scenario: Scenario) -> tuple[int, int]:
 
 
 def validate(scenarios: list[Scenario]) -> None:
+    history = [item for scenario in scenarios for item in scenario.history]
     for scenario in scenarios:
-        amount, count = history_totals(scenario)
+        amount, count = history_totals(scenario, history)
         if (amount, count) != (scenario.expected_amount, scenario.expected_count):
             raise ValueError(f"Incorrect history expectations: {scenario.case_id}")
         matched = tuple(rule for rule, value in (
@@ -153,6 +238,8 @@ def validate(scenarios: list[Scenario]) -> None:
         ) if value > LIMITS[rule])
         if matched != scenario.matched_rules:
             raise ValueError(f"Incorrect rule expectations: {scenario.case_id}")
+        if scenario.submit_to_history_after_evaluation:
+            history.append(scenario.current)
 
 
 def request(transfer: Transfer) -> dict:
@@ -169,11 +256,19 @@ def request(transfer: Transfer) -> dict:
     }
 
 
+def derived_event_id(source_event_id: str, direction: str) -> str:
+    encoded = base64.urlsafe_b64encode(source_event_id.encode()).decode().rstrip("=")
+    return f"transfer:v1:{encoded}:{direction}"
+
+
+def clickhouse_time(value: datetime) -> str:
+    return value.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+
+
 def movement_rows(transfer: Transfer) -> list[dict]:
-    encoded = base64.urlsafe_b64encode(transfer.event_id.encode()).decode().rstrip("=")
-    timestamp = transfer.time.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+    timestamp = clickhouse_time(transfer.time)
     return [{
-        "event_id": f"transfer:v1:{encoded}:{direction}",
+        "event_id": derived_event_id(transfer.event_id, direction),
         "source_event_id": transfer.event_id, "operation_id": transfer.operation_id,
         "correlation_id": None, "source": SOURCE,
         "event_type": f"money_movement.transfer.{direction}", "schema_version": 1,
@@ -196,7 +291,16 @@ def write_jsonl(path: Path, records: list[dict]) -> None:
                     encoding="utf-8", newline="\n")
 
 
-def generate(output: Path, run_id: str, as_of: datetime, overwrite: bool = False) -> dict:
+def insert_movements_sql(rows: list[dict]) -> str:
+    columns = list(rows[0])
+    values = ["(" + ", ".join(sql_value(column, row[column]) for column in columns) + ")"
+              for row in rows]
+    return ("INSERT INTO account_asset_movements (" + ", ".join(columns) + ") VALUES\n"
+            + ",\n".join(values) + ";\n")
+
+
+def generate(output: Path, run_id: str, as_of: datetime, overwrite: bool = False, *,
+             suite: str = "demo", seed: int = DEFAULT_SEED) -> dict:
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", run_id):
         raise ValueError("run-id must contain 1-64 letters, digits, underscores or hyphens")
     if as_of.tzinfo is None or as_of.utcoffset() is None:
@@ -204,7 +308,10 @@ def generate(output: Path, run_id: str, as_of: datetime, overwrite: bool = False
     as_of = as_of.astimezone(timezone.utc)
     if as_of.microsecond % 1000:
         raise ValueError("as-of must have at most millisecond precision")
-    scenarios = build_scenarios(run_id, as_of)
+    if suite not in ("core", "demo"):
+        raise ValueError("suite must be core or demo")
+    scenarios = (build_demo_scenarios(run_id, as_of, seed) if suite == "demo"
+                 else build_scenarios(run_id, as_of))
     validate(scenarios)
     if not overwrite and any((output / name).exists() for name in FILES):
         raise ValueError("Output files already exist; use --overwrite to regenerate them")
@@ -223,11 +330,18 @@ def generate(output: Path, run_id: str, as_of: datetime, overwrite: bool = False
         "expectedAction": "BLOCK" if s.matched_rules else "ALLOW",
         "expectedMatchedRuleIds": list(s.matched_rules),
     } for s in scenarios]
+    for entry, scenario in zip(expected, scenarios, strict=True):
+        if scenario.submit_to_history_after_evaluation:
+            entry["seedAfterEvaluation"] = movement_rows(scenario.current)
     manifest = {
-        "generatorVersion": 1, "runId": run_id, "asOf": iso_time(as_of),
+        "generatorVersion": 2, "runId": run_id, "asOf": iso_time(as_of),
+        "suite": suite, "seed": seed,
         "scenarioCount": len(scenarios), "historyRowCount": len(rows),
-        "currency": "EUR", "amountUnit": "raw upstream integer units; no conversion",
-        "thresholds": LIMITS, "window": "[asOf - 24 hours, asOf)",
+        "stagedHistoryRowCount": sum(len(entry.get("seedAfterEvaluation", ())) for entry in expected),
+        "expectedActions": dict(Counter(entry["expectedAction"] for entry in expected)),
+        "expectedAlertsByRule": {rule: sum(rule in s.matched_rules for s in scenarios) for rule in LIMITS},
+        "currency": "EUR", "amountUnit": "EUR cents for this fixture; no service conversion",
+        "thresholds": LIMITS, "window": "[eventTime - 24 hours, eventTime)",
         "includeCurrentInProjectedTotals": True,
         "historySemantics": "submitted transfers, including blocked or unsuccessful submissions",
         "ruleSetVersion": "rules-v2",
@@ -236,14 +350,12 @@ def generate(output: Path, run_id: str, as_of: datetime, overwrite: bool = False
             "Set the application's 24-hour amount limit to 500000.",
             "Set the count limit to 50 and single-transfer amount limit to 100000.",
             "Seed history externally: current API persistence is a placeholder.",
+            "Evaluate requests in order and insert any seedAfterEvaluation rows before the next request.",
             "Expect policy outcomes, not confirmed-fraud labels; compare rule IDs as a set.",
         ],
     }
-    columns = list(rows[0])
     sql = "-- Load once into a dedicated test database after schema.sql. No deletes or drops.\n"
-    sql += "INSERT INTO account_asset_movements (" + ", ".join(columns) + ") VALUES\n"
-    sql += ",\n".join("(" + ", ".join(sql_value(c, row[c]) for c in columns) + ")"
-                       for row in rows) + ";\n"
+    sql += insert_movements_sql(rows)
     output.mkdir(parents=True, exist_ok=True)
     write_jsonl(output / "history.jsonl", rows)
     write_jsonl(output / "requests.jsonl", [request(s.current) for s in scenarios])
@@ -259,13 +371,17 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("target/synthetic-v1"))
     parser.add_argument("--run-id", default="synthetic-v1",
                         help="Namespace for IDs; change when loading another run into the same database")
-    parser.add_argument("--as-of", default="2026-11-10T12:00:00.000Z",
+    parser.add_argument("--as-of", default=DEFAULT_AS_OF,
                         help="Fixed evaluation timestamp with explicit offset, at millisecond precision")
+    parser.add_argument("--suite", choices=("demo", "core"), default="demo",
+                        help="Run the 200-case demo or the original 22-case core suite")
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Random seed for demo variations")
     parser.add_argument("--overwrite", action="store_true", help="Replace the six generated files")
     args = parser.parse_args()
     try:
         as_of = datetime.fromisoformat(args.as_of.replace("Z", "+00:00"))
-        manifest = generate(args.output, args.run_id, as_of, args.overwrite)
+        manifest = generate(args.output, args.run_id, as_of, args.overwrite,
+                            suite=args.suite, seed=args.seed)
     except (ValueError, OSError) as error:
         parser.exit(2, f"error: {error}\n")
     print(f"Generated {manifest['scenarioCount']} cases and {manifest['historyRowCount']} "

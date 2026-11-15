@@ -1,5 +1,8 @@
 # V1 synthetic transfer fixtures
 
+For running the 200-case test against the local API and reading its CSV, see the
+[Demo 1 test guide](DEMO_1_TEST_GUIDE.md).
+
 Run from the repository root with Python 3.10 or newer. No packages, running app,
 or database are needed to generate the files:
 
@@ -10,8 +13,9 @@ python scripts/generate_v1_test_data.py
 The default output is `target/synthetic-v1` (already ignored by Git). Generation
 checks every scenario's declared history totals and matched rules before writing.
 Identical arguments produce identical files. Use `--overwrite` to replace an
-existing output, `--run-id run-002` to namespace another run, or `--as-of` to change
-the fixed evaluation clock. The script does not connect to any service.
+existing output, `--run-id run-002` to namespace another run, `--as-of` to change
+the fixed evaluation clock, or `--seed` to vary the demo transfers. The default
+seed is `20261110`. The script does not connect to any service.
 
 | File | Purpose |
 | --- | --- |
@@ -19,22 +23,31 @@ the fixed evaluation clock. The script does not connect to any service.
 | `seed.sql` | Insert historical OUT and IN legs, including intentional redeliveries. |
 | `history.jsonl` | The same seed rows in ClickHouse JSONEachRow format. |
 | `requests.jsonl` | One native `/api/v1/risk-evaluations` request per line. |
-| `expected.jsonl` | Offline case descriptions, features, actions and matched rule IDs. |
-| `manifest.json` | Fixed clock, thresholds, units, history semantics and prerequisites. |
+| `expected.jsonl` | Case descriptions, expected features, actions, alert IDs and any movement rows to insert after evaluation. |
+| `manifest.json` | Seed, fixed clock, thresholds, units, counts and prerequisites. |
 
-There are 22 independent scenarios: below/equal/above each threshold, all four
-possible combinations of multiple violations, empty history, exact lower cutoff,
-just before the lower cutoff, same-time/future exclusions, duplicate amount/count
-history, incoming exclusion and other-account exclusion. Each has its own sender
-account, so the entire seed can be loaded together and requests sent in any order.
+The default `--suite demo` evaluates 200 transfers. It includes the 22 focused
+cases, seeded routine and near-limit transfers, additional alert combinations,
+and a two-request sequence for one sender. Expected recommendations total 140
+`ALLOW` and 60 `BLOCK`. The expected alert counts are 29 for rolling amount,
+25 for rolling count, and 21 for single-transfer amount.
+
+`--suite core` runs the 22 original independent cases. They cover below/equal/above
+each threshold, all four combinations of multiple violations, empty history, the
+window edges, duplicate deliveries, incoming transfers and other senders.
+
+In the demo sequence, C and D each send 80,000 cents one minute apart. At C's
+evaluation, A is exactly 24 hours old and the projected amount is 510,000 cents.
+C receives `BLOCK`. After C's movement rows are inserted, D sees B and C as
+history. A is outside the window and the projected amount is 490,000 cents.
+D receives `ALLOW`.
 
 The limits are strict `>` comparisons: rolling outgoing amount `500000`, rolling
 distinct operation count `50`, single amount `100000`. Rolling totals include the
 current submission once, with historical events in `[eventTime - 24h, eventTime)`.
 Only submitted outgoing transfers count, including ones subsequently blocked or
-unsuccessful. Identical delivery retries deduplicate by event identity; distinct
-operations count once each. All transfers use EUR and raw integer units without
-currency conversion. If upstream units are cents, `100000` means EUR 1000.
+unsuccessful. Identical delivery retries deduplicate by event identity, and the
+count includes each distinct operation once. All fixtures use EUR cents.
 
 Load `schema.sql` then **either** `seed.sql` **or** `history.jsonl` into an initially
 empty dedicated test database selected by your ClickHouse client. For example,
@@ -49,10 +62,11 @@ The client commands above use shell redirection; PowerShell users can invoke
 them through WSL or pipe `Get-Content -Raw <file>` to their installed client.
 The database must already exist. There are no database deletes or drops in the
 generated SQL. Point the application at that same test database, then POST each
-line of `requests.jsonl` as JSON. Match responses to `expected.jsonl` by request ID;
-compare HTTP status, status, action, and the set of `reasons[].ruleId` values.
-The expected feature values are available for direct database-query verification;
-the current HTTP response does not expose them. Keep expectations out of API requests.
+line of `requests.jsonl` as JSON in file order. Match responses to `expected.jsonl`
+by request ID. Compare HTTP status, evaluation status, recommendation and alert
+rule IDs. If the matching expectation has `seedAfterEvaluation`, insert those
+rows into ClickHouse before sending the next request. The feature values can be
+verified directly in ClickHouse. Keep expectations out of API requests.
 
 The app implements all three rules as rule set `rules-v2`, with defaults matching
 this suite. Configuration overrides must use `TRANSFER_OUT_AMOUNT_24H_LIMIT=500000`,
@@ -70,25 +84,25 @@ Run the generator's focused checks with:
 python -m unittest discover -s scripts -p "test_*.py"
 ```
 
-To exercise the existing local Docker API and print a per-case comparison:
+To start the local stack and run the demo:
 
 ```powershell
+docker compose up -d --build
 python scripts/test_v1_docker_api.py
 ```
 
-Docker Compose services `app` and `clickhouse` must already be running. This
-runner inserts fixtures through the ClickHouse container's client, using its
-configured database and credentials, then POSTs all 22 requests to localhost:8080.
-Each run has uniquely namespaced synthetic accounts; existing account histories
-and application settings are unchanged. Seed rows remain in that database.
-It first verifies the real deduplicated ClickHouse totals for every case, then
-checks response HTTP status, evaluation status, action, rule IDs and request/event
-identity. A mismatch returns exit code 1; setup failure returns 2.
+The runner inserts uniquely namespaced fixtures into the running ClickHouse
+service and POSTs requests to localhost:8080. Seed rows remain in that database.
+It checks the actual ClickHouse totals, then compares the API's HTTP status,
+evaluation status, recommendation, matched alert rule IDs, and response IDs.
+It inserts C only after evaluating C and checks D's totals after that insert.
+A mismatch returns exit code 1. A setup or infrastructure failure returns 2.
 
-The runner writes `target/docker-v1-test/test.log` and `results.json`, plus a fixture
-subdirectory for each run. The latest report files are replaced on the next run;
-use `--output` for a separate report directory. `--api-url` accepts an alternate
-local HTTP endpoint. Rebuild the app after changing rules or configuration with
-`docker compose up --build -d app`. The suite expects all three `rules-v2` rules
-and the documented limits. The runner reports differences without changing the
-deployment.
+Open `target/docker-v1-test/results.csv` in Excel for one row per transfer.
+The CSV includes transaction details, measured and projected history totals,
+actual alerts and recommendation, expected outcomes and mismatch detail.
+`results.json` includes the summary counts and raw API responses, and `test.log`
+records each check. The runner also keeps a fixture subdirectory for each run.
+After a completed run, the reports at the output root reflect that run. Use
+`--output` for a separate report directory, `--api-url` for another local
+endpoint, or `--suite core` for the shorter run.

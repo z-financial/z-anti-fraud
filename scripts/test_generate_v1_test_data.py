@@ -3,7 +3,8 @@
 import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from collections import Counter
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import generate_v1_test_data as generator
@@ -53,16 +54,47 @@ class GeneratorTest(unittest.TestCase):
             first, second = Path(tmp) / "first", Path(tmp) / "second"
             manifest = generator.generate(first, "test", self.time)
             generator.generate(second, "test", self.time)
-            self.assertEqual(22, manifest["scenarioCount"])
+            self.assertEqual(200, manifest["scenarioCount"])
+            self.assertEqual({"ALLOW": 140, "BLOCK": 60}, manifest["expectedActions"])
+            self.assertEqual({generator.AMOUNT_RULE: 29, generator.COUNT_RULE: 25,
+                              generator.SINGLE_RULE: 21}, manifest["expectedAlertsByRule"])
             for filename in generator.FILES:
                 self.assertEqual((first / filename).read_bytes(), (second / filename).read_bytes())
             requests = [json.loads(line) for line in (first / "requests.jsonl").read_text().splitlines()]
             expected = [json.loads(line) for line in (first / "expected.jsonl").read_text().splitlines()]
             self.assertEqual([r["requestId"] for r in requests], [e["requestId"] for e in expected])
-            self.assertEqual(8, len({tuple(e["expectedMatchedRuleIds"]) for e in expected}))
+            a, c, s = generator.AMOUNT_RULE, generator.COUNT_RULE, generator.SINGLE_RULE
+            self.assertEqual({(): 140, (a,): 20, (c,): 16, (s,): 12, (a, c): 3,
+                              (a, s): 3, (c, s): 3, (a, c, s): 3},
+                             Counter(tuple(e["expectedMatchedRuleIds"]) for e in expected))
             with self.assertRaises(ValueError):
                 generator.generate(first, "test", self.time)
-            generator.generate(first, "test", self.time, overwrite=True)
+            core = generator.generate(first, "test", self.time, overwrite=True, suite="core")
+            self.assertEqual(22, core["scenarioCount"])
+            self.assertEqual(0, core["stagedHistoryRowCount"])
+
+    def test_rolling_window_requires_staging_the_blocked_submission(self):
+        with tempfile.TemporaryDirectory(dir=self.temp_root) as tmp:
+            folder = Path(tmp)
+            generator.generate(folder, "test", self.time)
+            requests = [json.loads(line) for line in (folder / "requests.jsonl").read_text().splitlines()]
+            expected = [json.loads(line) for line in (folder / "expected.jsonl").read_text().splitlines()]
+            c, d = requests[-2:]
+            c_event, d_event = c["event"], d["event"]
+            self.assertEqual(c_event["data"], d_event["data"])
+            self.assertEqual(generator.iso_time(self.time + timedelta(minutes=1)),
+                             d_event["eventTime"]["value"])
+            seed = [json.loads(line) for line in (folder / "history.jsonl").read_text().splitlines()]
+            self.assertNotIn(c_event["eventId"], {row["source_event_id"] for row in seed})
+            c_result, d_result = expected[-2:]
+            self.assertEqual(["rolling-window-c", "rolling-window-d"],
+                             [c_result["caseId"], d_result["caseId"]])
+            self.assertEqual(["BLOCK", "ALLOW"],
+                             [c_result["expectedAction"], d_result["expectedAction"]])
+            self.assertEqual([510_000, 490_000],
+                             [c_result["expectedProjectedAmount24h"], d_result["expectedProjectedAmount24h"]])
+            self.assertEqual({c_event["eventId"]},
+                             {row["source_event_id"] for row in c_result["seedAfterEvaluation"]})
 
     def test_rejects_ambiguous_clock_or_run_id(self):
         with tempfile.TemporaryDirectory(dir=self.temp_root) as tmp:
