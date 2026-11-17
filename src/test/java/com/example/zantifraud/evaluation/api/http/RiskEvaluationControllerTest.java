@@ -7,12 +7,16 @@ import com.example.zantifraud.evaluation.api.http.request.RiskEvaluationRequest;
 import com.example.zantifraud.evaluation.api.http.response.RiskEvaluationResponse;
 import com.example.zantifraud.evaluation.service.RiskEvaluationCoordinator;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -54,12 +58,25 @@ class RiskEvaluationControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private SimpleMeterRegistry metrics;
+
     @MockitoBean
     private RiskEvaluationCoordinator coordinator;
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class MetricsConfiguration {
+        @Bean
+        SimpleMeterRegistry meterRegistry() {
+            return new SimpleMeterRegistry();
+        }
+    }
 
     @ParameterizedTest
     @EnumSource(RecommendedAction.class)
     void returnsSuccessfulEvaluationIncludingBlock(RecommendedAction action) throws Exception {
+        Counter resultCounter = metrics.get("risk.evaluation.results").tag("result", action.name()).counter();
+        double previousCount = resultCounter.count();
         when(coordinator.evaluate(any())).thenAnswer(invocation -> {
             RiskEvaluationRequest request = invocation.getArgument(0);
             assertThat(request.decisionPoint()).isNull();
@@ -83,6 +100,7 @@ class RiskEvaluationControllerTest {
                 .andExpect(jsonPath("$.ruleSetVersion").value("rules-v1"))
                 .andExpect(jsonPath("$.policyVersion").value("policy-v1"))
                 .andExpect(jsonPath("$.evaluatedAt").value("2026-11-09T12:00:00Z"));
+        assertThat(resultCounter.count()).isEqualTo(previousCount + 1);
     }
 
     @Test
@@ -98,6 +116,8 @@ class RiskEvaluationControllerTest {
 
     @Test
     void returnsUnavailableWithoutRecommendation() throws Exception {
+        Counter resultCounter = metrics.get("risk.evaluation.results").tag("result", "UNAVAILABLE").counter();
+        double previousCount = resultCounter.count();
         when(coordinator.evaluate(any())).thenReturn(new RiskEvaluationResponse(
                 "req-1", null, "evt-1", "transfer-1", RiskEvaluationStatus.UNAVAILABLE, null,
                 List.of(new DecisionReason("HISTORY_UNAVAILABLE", "Required history is unavailable.", null)),
@@ -109,6 +129,7 @@ class RiskEvaluationControllerTest {
                 .andExpect(jsonPath("$.recommendedAction").value(nullValue()))
                 .andExpect(jsonPath("$.decisionId").value(nullValue()))
                 .andExpect(jsonPath("$.reasons[0].code").value("HISTORY_UNAVAILABLE"));
+        assertThat(resultCounter.count()).isEqualTo(previousCount + 1);
     }
 
     @ParameterizedTest

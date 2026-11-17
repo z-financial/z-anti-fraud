@@ -44,6 +44,32 @@ docker compose down
 
 To also delete the local database data, use `docker compose down --volumes`.
 
+## Monitor the risk API
+
+Start the local stack with the optional monitoring profile:
+
+```powershell
+docker compose --profile monitoring up --build -d
+```
+
+Open the [Risk API performance dashboard](http://localhost:3000/d/risk-api-performance).
+On a fresh Grafana instance, sign in with `admin` / `admin` and follow the
+password prompt. Grafana loads the dashboard and its Prometheus data source
+from the checked-in provisioning files.
+
+Run `python scripts/test_v1_docker_api.py` to send demo traffic. The charts show
+completed risk requests per second across all HTTP statuses, p50/p95/p99
+server latency for HTTP 200 responses, and `ALLOW`, `BLOCK`, and `UNAVAILABLE`
+results per second. Prometheus scrapes every five seconds. The rate charts
+need at least two samples, so rerun the demo if the charts have just started.
+See the [Demo 1 test guide](scripts/DEMO_1_TEST_GUIDE.md) for the CSV report.
+
+[Prometheus](http://localhost:9090/targets) lists the scrape target, which
+reads metrics from `/actuator/prometheus` on the app. Set `GRAFANA_PORT` or
+`PROMETHEUS_PORT` in `.env` to choose different local ports. Use
+`docker compose --profile monitoring down` to stop the full stack and retain
+the database and monitoring volumes.
+
 ## Run the app image against an existing ClickHouse
 
 If ClickHouse already runs on your host, apply
