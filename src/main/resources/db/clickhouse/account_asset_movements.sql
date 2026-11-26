@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS account_asset_movements
     schema_version  UInt32,
 
     account_id      String,
+    counterparty_account_id Nullable(String),
 
     amount          Int64,
     currency        LowCardinality(String),

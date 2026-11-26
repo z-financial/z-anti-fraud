@@ -36,7 +36,7 @@ class GeneratorTest(unittest.TestCase):
             self.assertEqual((), self.scenarios[f"{prefix}-below"].matched_rules)
             self.assertEqual((), self.scenarios[f"{prefix}-equal"].matched_rules)
             self.assertEqual((rule,), self.scenarios[f"{prefix}-above"].matched_rules)
-        self.assertEqual(8, len({frozenset(s.matched_rules) for s in self.scenarios.values()}))
+        self.assertEqual(8, len({frozenset(s.matched_rules) for s in list(self.scenarios.values())[:22]}))
 
     def test_adapter_compatible_identity_and_no_labels_in_request(self):
         transfer = generator.Transfer("evt-1", "op-1", "sender", "recipient", 123, self.time)
@@ -55,22 +55,27 @@ class GeneratorTest(unittest.TestCase):
             manifest = generator.generate(first, "test", self.time)
             generator.generate(second, "test", self.time)
             self.assertEqual(200, manifest["scenarioCount"])
-            self.assertEqual({"ALLOW": 140, "BLOCK": 60}, manifest["expectedActions"])
-            self.assertEqual({generator.AMOUNT_RULE: 29, generator.COUNT_RULE: 25,
-                              generator.SINGLE_RULE: 21}, manifest["expectedAlertsByRule"])
+            self.assertEqual({"ALLOW": 132, "BLOCK": 68}, manifest["expectedActions"])
+            self.assertEqual({generator.AMOUNT_RULE: 30, generator.COUNT_RULE: 26,
+                              generator.SINGLE_RULE: 22, generator.AMOUNT_7D_RULE: 3,
+                              generator.COUNT_7D_RULE: 2, generator.TARGET_RULE: 3,
+                              generator.SOURCE_RULE: 3}, manifest["expectedAlertsByRule"])
             for filename in generator.FILES:
                 self.assertEqual((first / filename).read_bytes(), (second / filename).read_bytes())
             requests = [json.loads(line) for line in (first / "requests.jsonl").read_text().splitlines()]
             expected = [json.loads(line) for line in (first / "expected.jsonl").read_text().splitlines()]
             self.assertEqual([r["requestId"] for r in requests], [e["requestId"] for e in expected])
             a, c, s = generator.AMOUNT_RULE, generator.COUNT_RULE, generator.SINGLE_RULE
-            self.assertEqual({(): 140, (a,): 20, (c,): 16, (s,): 12, (a, c): 3,
-                              (a, s): 3, (c, s): 3, (a, c, s): 3},
+            self.assertEqual({(): 132, (a,): 20, (c,): 16, (s,): 12, (a, c): 3,
+                              (a, s): 3, (c, s): 3, (a, c, s): 3,
+                              (generator.AMOUNT_7D_RULE,): 2, (generator.COUNT_7D_RULE,): 1,
+                              (generator.TARGET_RULE,): 2, (generator.SOURCE_RULE,): 2,
+                              tuple(generator.LIMITS): 1},
                              Counter(tuple(e["expectedMatchedRuleIds"]) for e in expected))
             with self.assertRaises(ValueError):
                 generator.generate(first, "test", self.time)
             core = generator.generate(first, "test", self.time, overwrite=True, suite="core")
-            self.assertEqual(22, core["scenarioCount"])
+            self.assertEqual(46, core["scenarioCount"])
             self.assertEqual(0, core["stagedHistoryRowCount"])
 
     def test_rolling_window_requires_staging_the_blocked_submission(self):
@@ -102,6 +107,24 @@ class GeneratorTest(unittest.TestCase):
                                   ("test", self.time.replace(microsecond=1))):
                 with self.subTest(run_id=run_id, clock=clock), self.assertRaises(ValueError):
                     generator.generate(Path(tmp), run_id, clock)
+
+    def test_new_rule_boundaries_and_counterparty_membership(self):
+        for rule, prefix in ((generator.AMOUNT_7D_RULE, "amount-7d"),
+                             (generator.COUNT_7D_RULE, "count-7d"),
+                             (generator.TARGET_RULE, "target-count"),
+                             (generator.SOURCE_RULE, "source-count")):
+            for suffix in ("below", "equal"):
+                self.assertEqual((), self.scenarios[f"{prefix}-{suffix}"].matched_rules)
+            self.assertEqual((rule,), self.scenarios[f"{prefix}-above"].matched_rules)
+        for case, targets, sources in (
+            ("existing-target-at-limit", 20, 0), ("repeated-target-payments", 1, 0),
+            ("repeated-source-payments", 1, 1), ("self-transfer-new", 1, 1),
+            ("self-transfer-existing", 1, 1),
+        ):
+            scenario = self.scenarios[case]
+            _, projected = generator.scenario_features(scenario, scenario.history)
+            self.assertEqual((targets, sources), (projected["targetCount24h"], projected["sourceCount24h"]))
+        self.assertEqual(tuple(generator.LIMITS), self.scenarios["all-seven-rules"].matched_rules)
 
 
 if __name__ == "__main__":

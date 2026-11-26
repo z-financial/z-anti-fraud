@@ -2,7 +2,17 @@
 
 Zhiyuan Sun · MSc research project
 
-## Page 1 · Research question and subquestions
+## Page 1 · Research question
+
+**How can a dedicated anti-fraud architecture support effective and efficient fraud detection in modern fintech transaction systems?**
+
+### What is anti-fraud?
+
+Anti-fraud systems help detect and prevent fraud by checking transactions for signs of risk before they go through. They can look at both the current transaction and the account’s recent activity.
+
+**Example** · An account has already sent **€4,800** in the past 24 hours. A new **€400** transfer would bring the total to **€5,200**. With a **€5,000** rolling 24-hour limit, Z-Anti-Fraud recommends blocking the transfer.
+
+## Page 2 · Research question and subquestions
 
 **How can a dedicated anti-fraud architecture support effective and efficient fraud detection in modern fintech transaction systems?**
 
@@ -11,7 +21,7 @@ Zhiyuan Sun · MSc research project
 - **RQ3 — Continuous Evolution:** How can asynchronous analysis and feedback mechanisms enable the anti-fraud system to continuously improve its detection capabilities?
 - **RQ4 — Multi-Strategy Detection:** How can rules, machine-learning models, and graph-based analysis be coordinated to detect different types of fraudulent behaviour?
 
-## Page 2 · Overall architecture
+## Page 3 · Overall architecture
 
 ![Target architecture. Synchronous evaluation returns a risk recommendation. Asynchronous processing updates risk data. Feedback from reviewed cases helps improve rules and models.](Anti_Fraud_Supervisor_Presentation_assets/target-architecture-overview.png)
 
@@ -19,7 +29,7 @@ Zhiyuan Sun · MSc research project
 - **Asynchronous data processing** updates features and relationships in the background.
 - **Feedback and learning** uses reviewed cases to improve rules and models for future decisions.
 
-## Page 3 · Demo outcomes, timeline and status
+## Page 4 · Demo outcomes, timeline and status
 
 | Demo / version | Expected outcome | Target milestones | Status |
 | --- | --- | --- | --- |
@@ -30,15 +40,41 @@ Zhiyuan Sun · MSc research project
 
 The proposal sets milestones for Demo 2 as a whole. V2.x is the planned follow-on to V2.0. [Proposal timeline](Anti_Fraud_Research_Proposal.md#61-phases-and-dependencies)
 
-## Page 4 · Demo 1 architecture
+## Page 5 · Where Demo 1 fits
 
-![V1 evaluation flow. The current transfer and two features from one ClickHouse query feed the Java rules. The Decision Engine returns a risk recommendation. Test fixtures seed the transfer history.](Anti_Fraud_Supervisor_Presentation_assets/demo-1-v1-architecture.png)
+![Demo 1 scope](../diagrams/demo-1-scope-overview.png)
 
-The service makes one synchronous ClickHouse query for the sender’s 24-hour outgoing transfer history. The Java rules use those features and the current transfer. The upstream service decides whether to execute the transfer.
+Demo 1 establishes the synchronous evaluation path, using historical features and Java rules. The next page shows its implementation and the Decision Engine that produces the recommendation.
 
-## Page 5 · Demo 1 data and results
+## Page 6 · Demo 1 architecture
 
-## Page 6 · Demo 1 code example
+![V1 evaluation flow. An upstream script or client calls the Risk Evaluation API. The current transfer and features from ClickHouse feed the Rule Engine, and the Decision Engine returns a recommendation. The Data box shows test fixtures seeding ClickHouse.](Anti_Fraud_Supervisor_Presentation_assets/demo-1-v1-architecture-components.png)
+
+- **Transfer Adapter and Coordinator** convert the API request into an internal transfer event and run the evaluation steps in order.
+- **Feature Service** queries historical activity in ClickHouse and calculates the features needed by the rules.
+- **Rule Engine** applies the Java rules to the current transfer and its history and reports which rules matched.
+- **Decision Engine** recommends `ALLOW` or `BLOCK` based on the rule results, or reports `UNAVAILABLE` when it cannot make a recommendation. The upstream service decides whether to execute the transfer.
+
+## Page 7 · Demo 1 data and results
+
+**200 / 200 synthetic test cases passed** · 140 `ALLOW` · 60 `BLOCK`.
+
+The test submits transfers to the risk API after loading their history into ClickHouse. The configured limits are **€5,000 over 24 hours**, **50 outgoing transactions over 24 hours**, and **€1,000 per transfer**.
+
+| Sample case | Current transfer | 24h total | 24h count | Actual alert | Recommendation |
+| --- | ---: | ---: | ---: | --- | --- |
+| `amount-equal` | €500.00 | €5,000.00 | 6 | None | `ALLOW` |
+| `amount-above` | €500.01 | €5,000.01 | 6 | 24h amount | `BLOCK` |
+| `count-equal` | €10.00 | €500.00 | 50 | None | `ALLOW` |
+| `count-above` | €10.00 | €510.00 | 51 | 24h count | `BLOCK` |
+| `single-equal` | €1,000.00 | €1,000.00 | 1 | None | `ALLOW` |
+| `single-above` | €1,000.01 | €1,000.01 | 1 | Single-transfer amount | `BLOCK` |
+
+Amounts are converted from cents to euros. The 24-hour total and count include the current transfer.
+
+**What the results show** · Reaching a limit is allowed. Exceeding it triggers the corresponding rule and a `BLOCK` recommendation. All six examples passed. Across the full run, the history totals, rule alerts and API responses matched their expected values. Latency under load and detection quality require separate evaluation. [Full test results](../../target/docker-v1-test/results.csv)
+
+## Page 8 · Demo 1 code example
 
 **Example** · An account sent €4,800 over the past 24 hours. The current €400 transfer brings the projected total to €5,200, above the €5,000 limit.
 
@@ -62,7 +98,7 @@ if (history > remainingAllowance) {
 
 [V1 feature query](../../src/main/java/com/example/zantifraud/feature/persistence/clickhouse/AccountAssetMovementRepository.java) · [V1 Rule Engine](../../src/main/java/com/example/zantifraud/evaluation/rule/RuleEngine.java)
 
-## Page 7 · Additional information · V2.0 design
+## Page 9 · Additional information · V2.0 design
 
 ![Planned V2.0 design. Active config drives routing, feature queries and the Drools rules. A separate sync API writes activity history to ClickHouse.](Anti_Fraud_Supervisor_Presentation_assets/demo-2-v2.0-architecture.png)
 
@@ -70,13 +106,13 @@ if (history > remainingAllowance) {
 - **Sync events** · A separate API writes activity history directly to ClickHouse.
 - **Apply config** · The plan is to check for changes periodically, validate them, save them in MySQL and activate them for new requests. Each evaluation uses one config snapshot.
 
-## Page 8 · Additional information · How config drives an evaluation
+## Page 10 · Additional information · How config drives an evaluation
 
 Eight outgoing transfers were submitted in ten minutes. A ninth arrives. The proposed policy flags the burst when the projected count reaches nine.
 
 ![Simplified ten-minute burst policy. Routing config selects the transfer-burst rule for transfers. Feature config counts distinct outgoing transactions. Rule config supplies a limit of nine, and Drools checks the history count plus the current transfer.](Anti_Fraud_Supervisor_Presentation_assets/demo-2-v2.0-config-examples.png)
 
-## Page 9 · Additional information · Compare V1 and V2.0
+## Page 11 · Additional information · Compare V1 and V2.0
 
 | | Demo 1 · V1 | Demo 2 · V2.0 design |
 | --- | --- | --- |

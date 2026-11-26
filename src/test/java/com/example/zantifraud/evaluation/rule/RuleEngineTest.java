@@ -16,15 +16,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.Map;
+import java.util.HashMap;
 import java.util.Set;
 
-import static com.example.zantifraud.feature.model.TransferFeatureKeys.TRANSFER_OUT_AMOUNT_24H;
-import static com.example.zantifraud.feature.model.TransferFeatureKeys.TRANSFER_OUT_COUNT_24H;
+import static com.example.zantifraud.feature.model.TransferFeatureKeys.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RuleEngineTest {
-    private final RuleEngine rules = new RuleEngine(500000L, 50L, 100000L);
+    private final RuleEngine rules = new RuleEngine(500000L, 50L, 100000L, 2000000L, 200L, 20L, 20L);
 
     @ParameterizedTest
     @CsvSource({
@@ -69,7 +69,7 @@ class RuleEngineTest {
     void reportsEveryMatchingRule() {
         RuleEvaluation result = rules.evaluate(transfer(100001L, "EUR"), features(450000L, 50L));
 
-        assertThat(result.outcomes()).containsExactly(
+        assertThat(result.outcomes()).filteredOn(o -> o.status() == RuleOutcomeStatus.MATCHED).containsExactly(
                 new RuleOutcome("transfer-out-amount-24h-limit", RuleOutcomeStatus.MATCHED,
                         "TRANSFER_OUT_AMOUNT_24H_LIMIT_EXCEEDED"),
                 new RuleOutcome("transfer-out-count-24h-limit", RuleOutcomeStatus.MATCHED,
@@ -79,14 +79,20 @@ class RuleEngineTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {TRANSFER_OUT_AMOUNT_24H, TRANSFER_OUT_COUNT_24H})
+    @ValueSource(strings = {TRANSFER_OUT_AMOUNT_24H, TRANSFER_OUT_COUNT_24H, TRANSFER_OUT_AMOUNT_7D,
+            TRANSFER_OUT_COUNT_7D, TRANSFER_OUT_TARGET_COUNT_24H, TRANSFER_IN_SOURCE_COUNT_24H})
     void missingUnavailableInvalidOrNegativeHistoryNeverBecomesZero(String key) {
-        String availableKey = key.equals(TRANSFER_OUT_AMOUNT_24H) ? TRANSFER_OUT_COUNT_24H : TRANSFER_OUT_AMOUNT_24H;
+        Map<String, Object> available = new HashMap<>(features(0L, 0L).values());
+        available.remove(key);
+        Map<String, Object> negative = new HashMap<>(available);
+        negative.put(key, -1L);
+        Map<String, Object> wrongType = new HashMap<>(available);
+        wrongType.put(key, "0");
         for (FeatureSnapshot snapshot : new FeatureSnapshot[]{
-                new FeatureSnapshot(Map.of(availableKey, 0L), Set.of()),
-                new FeatureSnapshot(Map.of(availableKey, 0L), Set.of(key)),
-                new FeatureSnapshot(Map.of(availableKey, 0L, key, -1L), Set.of()),
-                new FeatureSnapshot(Map.of(availableKey, 0L, key, "0"), Set.of())}) {
+                new FeatureSnapshot(available, Set.of()),
+                new FeatureSnapshot(available, Set.of(key)),
+                new FeatureSnapshot(negative, Set.of()),
+                new FeatureSnapshot(wrongType, Set.of())}) {
             RuleEvaluation result = rules.evaluate(transfer(1L, "EUR"), snapshot);
             assertThat(result.outcomes()).filteredOn(o -> o.status() == RuleOutcomeStatus.UNAVAILABLE).hasSize(1);
             var decision = new DecisionEngine().decide(result);
@@ -101,7 +107,9 @@ class RuleEngineTest {
                 Map.of(), Set.of(TRANSFER_OUT_AMOUNT_24H, TRANSFER_OUT_COUNT_24H)));
 
         assertThat(result.outcomes()).extracting(RuleOutcome::status).containsExactly(
-                RuleOutcomeStatus.UNAVAILABLE, RuleOutcomeStatus.UNAVAILABLE, RuleOutcomeStatus.MATCHED);
+                RuleOutcomeStatus.UNAVAILABLE, RuleOutcomeStatus.UNAVAILABLE, RuleOutcomeStatus.MATCHED,
+                RuleOutcomeStatus.UNAVAILABLE, RuleOutcomeStatus.UNAVAILABLE,
+                RuleOutcomeStatus.UNAVAILABLE, RuleOutcomeStatus.UNAVAILABLE);
         var decision = new DecisionEngine().decide(result);
         assertThat(decision.status()).isEqualTo(RiskEvaluationStatus.COMPLETED);
         assertThat(decision.recommendedAction()).isEqualTo(RecommendedAction.BLOCK);
@@ -111,23 +119,61 @@ class RuleEngineTest {
 
     @Test
     void usesConfiguredLimitsForEveryRuleAndHandlesMaximumCountLimit() {
-        RuleEngine configured = new RuleEngine(10L, Long.MAX_VALUE, 5L);
+        RuleEngine configured = new RuleEngine(10L, Long.MAX_VALUE, 5L, 2000000L, 200L, 20L, 20L);
         RuleEvaluation equal = configured.evaluate(transfer(5L, "EUR"), features(5L, Long.MAX_VALUE - 1));
         assertThat(equal.outcomes()).allMatch(o -> o.status() == RuleOutcomeStatus.NOT_MATCHED);
         RuleEvaluation exceeded = configured.evaluate(transfer(6L, "EUR"), features(5L, Long.MAX_VALUE));
-        assertThat(exceeded.outcomes()).allMatch(o -> o.status() == RuleOutcomeStatus.MATCHED);
+        assertThat(exceeded.outcomes().subList(0, 3)).allMatch(o -> o.status() == RuleOutcomeStatus.MATCHED);
     }
 
     @ParameterizedTest
     @CsvSource({"0, 50, 100000", "-1, 50, 100000", "500000, 0, 100000",
             "500000, -1, 100000", "500000, 50, 0", "500000, 50, -1"})
     void rejectsNonpositiveLimits(long amount, long count, long single) {
-        assertThatThrownBy(() -> new RuleEngine(amount, count, single))
+        assertThatThrownBy(() -> new RuleEngine(amount, count, single, 2000000L, 200L, 20L, 20L))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("must be positive");
     }
 
     private FeatureSnapshot features(long amount, long count) {
-        return new FeatureSnapshot(Map.of(TRANSFER_OUT_AMOUNT_24H, amount, TRANSFER_OUT_COUNT_24H, count), Set.of());
+        return new FeatureSnapshot(Map.of(
+                TRANSFER_OUT_AMOUNT_24H, amount, TRANSFER_OUT_COUNT_24H, count,
+                TRANSFER_OUT_AMOUNT_7D, 0L, TRANSFER_OUT_COUNT_7D, 0L,
+                TRANSFER_OUT_TARGET_COUNT_24H, 0L, TRANSFER_IN_SOURCE_COUNT_24H, 0L), Set.of());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "transfer-out-amount-7d, 1999998, NOT_MATCHED",
+            "transfer-out-amount-7d, 1999999, NOT_MATCHED",
+            "transfer-out-amount-7d, 2000000, MATCHED",
+            "transfer-out-count-7d, 198, NOT_MATCHED",
+            "transfer-out-count-7d, 199, NOT_MATCHED",
+            "transfer-out-count-7d, 200, MATCHED",
+            "transfer-out-target-count-24h, 19, NOT_MATCHED",
+            "transfer-out-target-count-24h, 20, NOT_MATCHED",
+            "transfer-out-target-count-24h, 21, MATCHED",
+            "transfer-in-source-count-24h, 19, NOT_MATCHED",
+            "transfer-in-source-count-24h, 20, NOT_MATCHED",
+            "transfer-in-source-count-24h, 21, MATCHED",
+            "transfer-out-amount-7d, 9223372036854775807, MATCHED",
+            "transfer-out-count-7d, 9223372036854775807, MATCHED"
+    })
+    void evaluatesNewRulesAtAndAroundTheirThresholds(String key, long value, RuleOutcomeStatus expected) {
+        Map<String, Object> values = new HashMap<>(features(0L, 0L).values());
+        values.put(key, value);
+        RuleEvaluation result = rules.evaluate(transfer(1L, "EUR"), new FeatureSnapshot(values, Set.of()));
+        assertThat(result.outcomes()).filteredOn(o -> o.ruleId().equals(key + "-limit"))
+                .extracting(RuleOutcome::status).containsExactly(expected);
+    }
+
+    @Test
+    void reportsAllSevenMatchingRules() {
+        FeatureSnapshot features = new FeatureSnapshot(Map.of(
+                TRANSFER_OUT_AMOUNT_24H, 500000L, TRANSFER_OUT_COUNT_24H, 50L,
+                TRANSFER_OUT_AMOUNT_7D, 2000000L, TRANSFER_OUT_COUNT_7D, 200L,
+                TRANSFER_OUT_TARGET_COUNT_24H, 21L, TRANSFER_IN_SOURCE_COUNT_24H, 21L), Set.of());
+        assertThat(rules.evaluate(transfer(100001L, "EUR"), features).outcomes())
+                .hasSize(7).allMatch(o -> o.status() == RuleOutcomeStatus.MATCHED);
     }
 
     private EventModel transfer(long amount, String currency) {

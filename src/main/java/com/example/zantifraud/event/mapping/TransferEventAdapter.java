@@ -59,9 +59,9 @@ public class TransferEventAdapter implements EventAdapter {
             EventModel event = new EventModel(envelope.eventId(), envelope.operationId(), envelope.correlationId(),
                     envelope.source(), envelope.eventType(), envelope.schemaVersion(), envelope.eventTime(), transfer);
             FeatureEvent outgoing = leg(event, InternalEventType.TRANSFER_OUT, "out",
-                    transfer.fromAccountId(), transfer);
+                    transfer.fromAccountId(), transfer.toAccountId(), transfer);
             FeatureEvent incoming = leg(event, InternalEventType.TRANSFER_IN, "in",
-                    transfer.toAccountId(), transfer);
+                    transfer.toAccountId(), transfer.fromAccountId(), transfer);
             return new AdaptedEvent(event, List.of(outgoing, incoming));
         } catch (JsonProcessingException | IllegalArgumentException exception) {
             throw invalidPayload();
@@ -69,14 +69,14 @@ public class TransferEventAdapter implements EventAdapter {
     }
 
     private FeatureEvent leg(EventModel event, InternalEventType type, String direction,
-                             String accountId, Transfer transfer) {
+                             String accountId, String counterpartyAccountId, Transfer transfer) {
         // Stable V1 identity: global upstream event ID encoded without delimiters,
         // followed by direction. Do not change this scheme on redelivery/replay.
         String id = "transfer:v1:" + Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(event.eventId().getBytes(StandardCharsets.UTF_8)) + ":" + direction;
         return new FeatureEvent(id, event.eventId(), event.operationId(), event.correlationId(),
                 event.source(), type, event.schemaVersion(), event.eventTime(),
-                new TransferLeg(accountId, transfer.amount(), transfer.currency()));
+                new TransferLeg(accountId, transfer.amount(), transfer.currency(), counterpartyAccountId));
     }
 
     private static EventAdaptationException invalidPayload() {

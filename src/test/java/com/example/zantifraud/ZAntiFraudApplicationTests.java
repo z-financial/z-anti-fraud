@@ -1,7 +1,7 @@
 package com.example.zantifraud;
 
 import com.example.zantifraud.feature.persistence.clickhouse.AccountAssetMovementRepository;
-import com.example.zantifraud.feature.persistence.clickhouse.model.TransferOutTotals;
+import com.example.zantifraud.feature.persistence.clickhouse.model.TransferHistoryTotals;
 import com.example.zantifraud.evaluation.rule.RuleEngine;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -63,8 +63,8 @@ class ZAntiFraudApplicationTests {
     @ParameterizedTest
     @CsvSource({"490000, ALLOW", "490001, BLOCK"})
     void returnsTheRecommendationAndDecisionMetadata(long history, String action) throws Exception {
-        when(movements.queryTransferOutTotals(any(), any(), any(), any()))
-                .thenReturn(new TransferOutTotals(1L, history));
+        when(movements.queryTransferHistory(any(), any(), any(), any()))
+                .thenReturn(new TransferHistoryTotals(1L, history, 1L, history, 1L, 0L, false, false));
         var result = mvc.perform(post("/api/v1/risk-evaluations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(REQUEST))
@@ -88,7 +88,7 @@ class ZAntiFraudApplicationTests {
 
     @Test
     void returnsUnavailableWhenRequiredHistoryCannotBeRead() throws Exception {
-        when(movements.queryTransferOutTotals(any(), any(), any(), any()))
+        when(movements.queryTransferHistory(any(), any(), any(), any()))
                 .thenThrow(new SQLException("History is unavailable"));
         mvc.perform(post("/api/v1/risk-evaluations")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -98,7 +98,7 @@ class ZAntiFraudApplicationTests {
                 .andExpect(jsonPath("$.status").value("UNAVAILABLE"))
                 .andExpect(jsonPath("$.recommendedAction").value(nullValue()))
                 .andExpect(jsonPath("$.decisionId").value(nullValue()))
-                .andExpect(jsonPath("$.reasons.length()").value(2))
+                .andExpect(jsonPath("$.reasons.length()").value(6))
                 .andExpect(jsonPath("$.reasons[0].code").value("TRANSFER_OUT_HISTORY_UNAVAILABLE"))
                 .andExpect(jsonPath("$.reasons[0].ruleId").value("transfer-out-amount-24h-limit"))
                 .andExpect(jsonPath("$.reasons[1].code").value("TRANSFER_OUT_COUNT_HISTORY_UNAVAILABLE"))
@@ -107,7 +107,7 @@ class ZAntiFraudApplicationTests {
 
     @Test
     void blocksSingleTransferEvenWhenHistoryCannotBeRead() throws Exception {
-        when(movements.queryTransferOutTotals(any(), any(), any(), any()))
+        when(movements.queryTransferHistory(any(), any(), any(), any()))
                 .thenThrow(new SQLException("History is unavailable"));
         mvc.perform(post("/api/v1/risk-evaluations")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -123,8 +123,8 @@ class ZAntiFraudApplicationTests {
 
     @Test
     void reportsAllThreeViolationsInTheHttpResponse() throws Exception {
-        when(movements.queryTransferOutTotals(any(), any(), any(), any()))
-                .thenReturn(new TransferOutTotals(50L, 450000L));
+        when(movements.queryTransferHistory(any(), any(), any(), any()))
+                .thenReturn(new TransferHistoryTotals(50L, 450000L, 50L, 450000L, 1L, 0L, false, false));
         mvc.perform(post("/api/v1/risk-evaluations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(REQUEST.replace("\"amount\": 10000", "\"amount\": 100001")))

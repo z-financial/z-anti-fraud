@@ -26,15 +26,15 @@ seed is `20261110`. The script does not connect to any service.
 | `expected.jsonl` | Case descriptions, expected features, actions, alert IDs and any movement rows to insert after evaluation. |
 | `manifest.json` | Seed, fixed clock, thresholds, units, counts and prerequisites. |
 
-The default `--suite demo` evaluates 200 transfers. It includes the 22 focused
+The default `--suite demo` evaluates 200 transfers. It includes 46 focused
 cases, seeded routine and near-limit transfers, additional alert combinations,
-and a two-request sequence for one sender. Expected recommendations total 140
-`ALLOW` and 60 `BLOCK`. The expected alert counts are 29 for rolling amount,
-25 for rolling count, and 21 for single-transfer amount.
+and a two-request sequence for one sender. Expected recommendations total 132
+`ALLOW` and 68 `BLOCK`. The manifest records the expected counts for all seven rules.
 
-`--suite core` runs the 22 original independent cases. They cover below/equal/above
-each threshold, all four combinations of multiple violations, empty history, the
-window edges, duplicate deliveries, incoming transfers and other senders.
+`--suite core` runs 46 focused cases. They cover below/equal/above each threshold,
+combined violations, empty history, one-day and seven-day window edges,
+duplicate deliveries, repeated and new counterparties, incoming transfers,
+self-transfers and other senders. The original 22 cases remain included.
 
 In the demo sequence, C and D each send 80,000 cents one minute apart. At C's
 evaluation, A is exactly 24 hours old and the projected amount is 510,000 cents.
@@ -43,8 +43,13 @@ history. A is outside the window and the projected amount is 490,000 cents.
 D receives `ALLOW`.
 
 The limits are strict `>` comparisons: rolling outgoing amount `500000`, rolling
-distinct operation count `50`, single amount `100000`. Rolling totals include the
-current submission once, with historical events in `[eventTime - 24h, eventTime)`.
+distinct operation count `50`, single amount `100000`, seven-day amount `2000000`,
+seven-day operation count `200`, outgoing distinct targets `20`, and incoming
+distinct sources `20`. All features describe the current sender account.
+Historical windows are `[eventTime - window, eventTime)`. Amount and operation
+totals include the current submission once. Distinct targets include the current
+recipient only if new. Incoming source counts describe accounts that paid the
+current sender. A current self-transfer includes the sender as a source once.
 Only submitted outgoing transfers count, including ones subsequently blocked or
 unsuccessful. Identical delivery retries deduplicate by event identity, and the
 count includes each distinct operation once. All fixtures use EUR cents.
@@ -68,9 +73,10 @@ rule IDs. If the matching expectation has `seedAfterEvaluation`, insert those
 rows into ClickHouse before sending the next request. The feature values can be
 verified directly in ClickHouse. Keep expectations out of API requests.
 
-The app implements all three rules as rule set `rules-v2`, with defaults matching
-this suite. Configuration overrides must use `TRANSFER_OUT_AMOUNT_24H_LIMIT=500000`,
-`TRANSFER_OUT_COUNT_24H_LIMIT=50`, and `TRANSFER_SINGLE_AMOUNT_LIMIT=100000`.
+The app implements seven rules as rule set `rules-v3`. The runner checks deployed
+thresholds against the manifest before inserting fixtures. Use the defaults in
+`compose.yaml`. Each ordinary OUT row stores its recipient in
+`counterparty_account_id`, and each IN row stores its sender.
 API persistence is currently a placeholder, which is why the seed is loaded
 externally. A BLOCK is a policy expectation, not a confirmed-fraud annotation.
 

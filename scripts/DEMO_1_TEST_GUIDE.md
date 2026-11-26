@@ -18,12 +18,14 @@ python scripts/test_v1_docker_api.py
 
 If the stack is already running, start with the Python command. The test targets
 `http://127.0.0.1:8080/api/v1/risk-evaluations` by default. It expects the
-`rules-v2` limits of 500,000 cents for the rolling outgoing amount, 50 rolling
-outgoing operations, and 100,000 cents for a single transfer. Each rule alerts
-when its value exceeds the limit.
+`rules-v3` limits of 500,000 cents and 50 operations over 24 hours, 100,000 cents
+for a single transfer, 2,000,000 cents and 200 operations over seven days, and
+20 distinct targets and 20 distinct sources over 24 hours. Each rule alerts
+only when its value exceeds the limit. All account features describe the
+current sender, including accounts that previously paid that sender.
 
 With the default configuration, a successful run reports **200/200 passed**,
-**140 `ALLOW`**, and **60 `BLOCK`**. A single transfer can trigger several rules.
+**132 `ALLOW`**, and **68 `BLOCK`**. A single transfer can trigger several rules.
 
 ## Open and read the results
 
@@ -38,6 +40,10 @@ verdict.
 | Prior 24h outgoing operations | ClickHouse counts distinct operation IDs in that history. |
 | 24h amount including current | The runner adds the current transfer amount to the verified prior amount. |
 | 24h operations including current | The runner adds one to the verified prior operation count. |
+| Prior 7d outgoing amount and operations | ClickHouse aggregates the sender's seven-day outgoing history. |
+| 7d totals including current | The runner adds the current amount and one operation. |
+| Prior distinct target and source accounts | ClickHouse counts recipients paid by the sender and sources that paid the sender within 24 hours. |
+| Distinct accounts including current | The current recipient is included once. A self-transfer also includes its incoming source once. |
 | Actual alerts and recommendation | The Java API response. A completed evaluation with no matching rules shows `No alert`. |
 | Expected alerts and recommendation | The fixture for that case. |
 | Test result and mismatch detail | The runner compares ClickHouse totals, HTTP and evaluation statuses, the alert set, the recommendation, and response IDs with the expected values. |
@@ -74,7 +80,7 @@ again. The seeded rows stay in that database.
 ## Common options
 
 ```powershell
-# Run the original 22 boundary and rule-combination cases
+# Run the 46 focused boundary and rule-combination cases
 python scripts/test_v1_docker_api.py --suite core
 
 # Generate a different demo batch and save its report separately

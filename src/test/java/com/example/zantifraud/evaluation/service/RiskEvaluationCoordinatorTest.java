@@ -67,8 +67,8 @@ class RiskEvaluationCoordinatorTest {
         calls.verifyNoMoreInteractions();
         assertThat(outgoing.eventType()).isEqualTo(InternalEventType.TRANSFER_OUT);
         assertThat(incoming.eventType()).isEqualTo(InternalEventType.TRANSFER_IN);
-        assertThat(outgoing.data()).isEqualTo(new TransferLeg("account-1", Long.MAX_VALUE, "EUR"));
-        assertThat(incoming.data()).isEqualTo(new TransferLeg("account-2", Long.MAX_VALUE, "EUR"));
+        assertThat(outgoing.data()).isEqualTo(new TransferLeg("account-1", Long.MAX_VALUE, "EUR", "account-2"));
+        assertThat(incoming.data()).isEqualTo(new TransferLeg("account-2", Long.MAX_VALUE, "EUR", "account-1"));
         assertThat(outgoing.eventId()).isNotEqualTo(incoming.eventId()).isNotEqualTo(envelope.eventId());
         for (FeatureEvent event : captured.getValue()) {
             assertThat(event.sourceEventId()).isEqualTo(envelope.eventId());

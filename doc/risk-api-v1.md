@@ -43,7 +43,8 @@ Each upstream event represents one transfer submitted for risk evaluation,
 with `fromAccountId`, `toAccountId`, `amount`, and `currency`. V1 supports one
 sender and one recipient with the same amount and currency; fees, multiple
 recipients, and currency conversion require a future payload extension.
-Each derived leg contains only its own `accountId`, amount, and currency.
+Each derived leg contains its own `accountId`, amount, currency, and `counterpartyAccountId`.
+The counterparty is the recipient on OUT legs and the sender on IN legs.
 Direction comes from the internal event type, not from the upstream caller.
 
 `amount` is a positive JSON integer in the range 1 through 9223372036854775807,
@@ -124,42 +125,42 @@ not read the clock or substitute receipt time for event time.
 
 The primary index is `(account_id, event_time)` and the replacement/sorting key is
 `(account_id, event_time, event_id)`. Retries must preserve all row values. Queries
-requiring deduplicated history must use `FINAL` and exclude the current `event_id`.
+requiring deduplicated history use `FINAL` and exclude the current
+`source_event_id`, covering both legs of a self-transfer.
 The table does not reject conflicting content under the same identity.
-If a table was created from the earlier DDL, its nullable `counterparty_id` column
-may be left in place during rollout; it is no longer read or modeled. Applying
-the revised `CREATE TABLE IF NOT EXISTS` will not remove that existing column.
-The revised schema also requires `source_event_id String`. Existing installations
-need an explicit schema/data migration before writing the new rows. Old confirmed
-history cannot simply be relabeled as submitted history; rebuild from original
-submissions or retain it separately. No existing database is migrated automatically.
+`counterparty_account_id Nullable(String)` stores the recipient on ordinary
+OUT rows and the sender on ordinary IN rows. The local demo uses a freshly
+created table with the current schema.
 
 ## Transfer history features
 
-The feature service selects the sender's `TRANSFER_OUT` leg and queries submitted
-outgoing history (`money_movement.transfer.out`) for that leg's `accountId`.
-It aggregates raw upstream units across currencies.
+The feature service selects the sender's `TRANSFER_OUT` leg and queries that
+sender's outgoing and incoming history in one parameterized seven-day query.
+Amounts aggregate raw upstream units across currencies.
 
 | Feature key | Java value | Meaning |
 | --- | --- | --- |
-| `transfer-out-count-24h` | `Long` | Distinct `operation_id` values among matching OUT legs. |
-| `transfer-out-amount-24h` | `Long` | Sum of matching OUT leg amounts in upstream integer units. |
+| `transfer-out-count-24h` | `Long` | Prior distinct outgoing operation IDs in 24 hours. |
+| `transfer-out-amount-24h` | `Long` | Prior outgoing amount in 24 hours. |
+| `transfer-out-count-7d` | `Long` | Prior distinct outgoing operation IDs in seven days. |
+| `transfer-out-amount-7d` | `Long` | Prior outgoing amount in seven days. |
+| `transfer-out-target-count-24h` | `Long` | Distinct outgoing counterparties in 24 hours, including the current recipient. |
+| `transfer-in-source-count-24h` | `Long` | Distinct accounts paying the current sender in 24 hours, including the current incoming leg for a self-transfer. |
 
-The window is `[eventTime - 24 hours, eventTime)`, using the event's UTC instant
-truncated to milliseconds, consistent with storage. It is an elapsed 24 hours,
-not a calendar day or a window anchored to the server clock. Events exactly at
-the lower bound are included; all events at or after the upper bound are excluded.
-The query also explicitly excludes the current derived OUT `eventId`, without excluding
-other legs of the same operation. It does not add the current event's amount.
+Windows are `[eventTime - window, eventTime)`, with the event's UTC instant
+truncated to milliseconds. They cover elapsed 24-hour or seven-day durations.
+The lower bound is included and the upper bound is excluded. The rule engine
+adds the current amount and one operation to each outgoing rolling total.
+The feature service includes the current counterparty by set membership, so a
+repeated recipient does not increase the distinct count. Ordinary outgoing
+transfers do not add a source to the sender's incoming history.
 
-`AccountAssetMovementRepository` uses `FINAL`, `uniqExact(operation_id)`,
-and `sum(toInt128(amount))` in a single parameterized query. Multiple outgoing
-legs of one operation contribute once to the count and each contributes to the
-amount. Incoming legs and other accounts are excluded. A successful
-empty-history query returns zero values. The repository converts both aggregates
-to signed 64-bit integers exactly. Failed queries and out-of-range aggregates
-mark both feature keys unavailable.
-Late arrivals remain subject to the agreed eventual-consistency semantics.
+The repository uses `FINAL`, `uniqExactIf`, and `sumIf(toInt128(amount), ...)`.
+It counts each distinct operation once and sums every eligible outgoing leg.
+Incoming legs contribute only to the incoming-counterparty count. A successful
+empty-history read returns zero prior totals. Failed queries and aggregates
+outside signed 64-bit range mark all six history features unavailable.
+Late arrivals follow the existing eventual-consistency semantics.
 
 Configure `CLICKHOUSE_JDBC_URL` (default
 `jdbc:clickhouse:http://localhost:8123/default`), `CLICKHOUSE_USERNAME` (default
@@ -179,7 +180,7 @@ Without that URL it is skipped.
 
 ## Transfer rules
 
-Rule set `rules-v2` evaluates all three rules independently and reports every
+Rule set `rules-v3` evaluates all seven rules independently and reports every
 matching rule. Limits use strict `>` comparisons: equality does not match.
 
 | Rule ID / property under `risk.rules` | Environment variable | Default | Evaluated value |
@@ -187,11 +188,15 @@ matching rule. Limits use strict `>` comparisons: equality does not match.
 | `transfer-out-amount-24h-limit` | `TRANSFER_OUT_AMOUNT_24H_LIMIT` | 500000 | Historical outgoing amount plus the current transfer amount. |
 | `transfer-out-count-24h-limit` | `TRANSFER_OUT_COUNT_24H_LIMIT` | 50 | Historical distinct operation count plus one for the current transfer. |
 | `transfer-single-amount-limit` | `TRANSFER_SINGLE_AMOUNT_LIMIT` | 100000 | Current transfer amount, independent of history. |
+| `transfer-out-amount-7d-limit` | `TRANSFER_OUT_AMOUNT_7D_LIMIT` | 2000000 | Seven-day outgoing amount plus the current amount. |
+| `transfer-out-count-7d-limit` | `TRANSFER_OUT_COUNT_7D_LIMIT` | 200 | Seven-day outgoing operation count plus one. |
+| `transfer-out-target-count-24h-limit` | `TRANSFER_OUT_TARGET_COUNT_24H_LIMIT` | 20 | Distinct recipients paid by the current sender, including the current recipient once. |
+| `transfer-in-source-count-24h-limit` | `TRANSFER_IN_SOURCE_COUNT_24H_LIMIT` | 20 | Distinct sources that paid the current sender. |
 
 All configured limits must be positive 64-bit integers. Amounts use raw upstream
-integer units; no currency scaling or conversion is performed. Both historical
-features use the sender's submitted outgoing activity in the window defined above.
-The 50th submission is permitted by the count rule; the 51st matches.
+integer units; no currency scaling or conversion is performed. All features describe the current sender's submitted activity in the windows above.
+The 50th daily submission, 200th weekly submission, and 20th distinct counterparty
+are allowed by their respective rules. The next one matches.
 
 Missing, incorrectly typed, or negative history marks its respective rolling rule
 `UNAVAILABLE`. The single-transfer rule still evaluates without history. A single
@@ -201,8 +206,14 @@ required rolling rule is unavailable, no recommendation is returned.
 
 Violation reason codes are `TRANSFER_OUT_AMOUNT_24H_LIMIT_EXCEEDED`,
 `TRANSFER_OUT_COUNT_24H_LIMIT_EXCEEDED`, and `TRANSFER_SINGLE_AMOUNT_LIMIT_EXCEEDED`.
-Unavailable amount/count history uses `TRANSFER_OUT_HISTORY_UNAVAILABLE` and
-`TRANSFER_OUT_COUNT_HISTORY_UNAVAILABLE`, respectively.
+New violation codes are `TRANSFER_OUT_AMOUNT_7D_LIMIT_EXCEEDED`,
+`TRANSFER_OUT_COUNT_7D_LIMIT_EXCEEDED`,
+`TRANSFER_OUT_TARGET_COUNT_24H_LIMIT_EXCEEDED`, and
+`TRANSFER_IN_SOURCE_COUNT_24H_LIMIT_EXCEEDED`.
+Unavailable codes are `TRANSFER_OUT_HISTORY_UNAVAILABLE`,
+`TRANSFER_OUT_COUNT_HISTORY_UNAVAILABLE`, `TRANSFER_OUT_AMOUNT_7D_HISTORY_UNAVAILABLE`,
+`TRANSFER_OUT_COUNT_7D_HISTORY_UNAVAILABLE`, `TRANSFER_OUT_TARGET_HISTORY_UNAVAILABLE`,
+and `TRANSFER_IN_SOURCE_HISTORY_UNAVAILABLE`.
 
 ## Decision policy
 

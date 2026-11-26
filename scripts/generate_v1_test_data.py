@@ -7,7 +7,7 @@ import json
 import random
 import re
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -15,8 +15,17 @@ from pathlib import Path
 AMOUNT_RULE = "transfer-out-amount-24h-limit"
 COUNT_RULE = "transfer-out-count-24h-limit"
 SINGLE_RULE = "transfer-single-amount-limit"
+AMOUNT_7D_RULE = "transfer-out-amount-7d-limit"
+COUNT_7D_RULE = "transfer-out-count-7d-limit"
+TARGET_RULE = "transfer-out-target-count-24h-limit"
+SOURCE_RULE = "transfer-in-source-count-24h-limit"
 SOURCE = "urn:service:transfers"
-LIMITS = {AMOUNT_RULE: 500_000, COUNT_RULE: 50, SINGLE_RULE: 100_000}
+LIMITS = {AMOUNT_RULE: 500_000, COUNT_RULE: 50, SINGLE_RULE: 100_000,
+          AMOUNT_7D_RULE: 2_000_000, COUNT_7D_RULE: 200, TARGET_RULE: 20, SOURCE_RULE: 20}
+HISTORY_KEYS = ("transfer-out-amount-24h", "transfer-out-count-24h",
+                "transfer-out-amount-7d", "transfer-out-count-7d",
+                "transfer-out-target-count-24h", "transfer-in-source-count-24h")
+PROJECTED_KEYS = ("amount24h", "count24h", "amount7d", "count7d", "targetCount24h", "sourceCount24h")
 DEFAULT_SEED = 20261110
 DEFAULT_AS_OF = "2026-11-10T12:00:00.000Z"
 FILES = ("history.jsonl", "requests.jsonl", "expected.jsonl", "manifest.json",
@@ -57,7 +66,7 @@ def make_scenario(run_id, as_of, name, description, amounts, current, rules=(), 
     if minutes is None:
         minutes = range(1, len(amounts) + 1)
     history = [Transfer(f"{prefix}:history-{i:03d}", f"{prefix}:operation-{i:03d}",
-                        sender, f"{prefix}:recipient-{i:03d}", amount,
+                        sender, f"{prefix}:recipient-{i % 10:03d}", amount,
                         as_of - timedelta(minutes=offset))
                for i, (amount, offset) in enumerate(zip(amounts, minutes, strict=True))]
     return Scenario(name, description, candidate, sum(amounts), len(amounts), tuple(rules), history)
@@ -138,6 +147,77 @@ def build_scenarios(run_id: str, as_of: datetime) -> list[Scenario]:
     other.history.append(Transfer(
         f"{run_id}:other:noise", f"{run_id}:other:noise-op", f"{run_id}:other:sender",
         other.current.recipient, 1, as_of - timedelta(seconds=1)))
+    scenarios.extend(build_new_rule_scenarios(run_id, as_of))
+    return scenarios
+
+
+def build_new_rule_scenarios(run_id: str, as_of: datetime) -> list[Scenario]:
+    scenarios = []
+
+    def add(name, amounts=(), current=1, rules=(), *, age_minutes=1, distinct_targets=False,
+            incoming_sources=0):
+        scenario = make_scenario(run_id, as_of, name, name.replace("-", " "), amounts, current, rules,
+                                 minutes=[age_minutes] * len(amounts))
+        if distinct_targets:
+            scenario.history = [replace(item, recipient=f"{run_id}:{name}:target-{i}")
+                                for i, item in enumerate(scenario.history)]
+        for i in range(incoming_sources):
+            prefix = f"{run_id}:{name}:incoming-{i}"
+            scenario.history.append(Transfer(prefix, prefix, f"{prefix}:sender",
+                                             scenario.current.sender, 1, as_of - timedelta(minutes=1)))
+        # The declared alert set is independent of feature computation.
+        scenario.expected_amount, scenario.expected_count = history_totals(scenario)
+        scenarios.append(scenario)
+        return scenario
+
+    for suffix, delta in (("below", -1), ("equal", 0), ("above", 1)):
+        add(f"amount-7d-{suffix}", [390_000] * 5, 50_000 + delta,
+            (AMOUNT_7D_RULE,) if delta > 0 else (), age_minutes=2 * 24 * 60)
+        add(f"count-7d-{suffix}", [1] * (199 + delta), 1,
+            (COUNT_7D_RULE,) if delta > 0 else (), age_minutes=2 * 24 * 60)
+        add(f"target-count-{suffix}", [1] * (19 + delta), 1,
+            (TARGET_RULE,) if delta > 0 else (), distinct_targets=True)
+        add(f"source-count-{suffix}", rules=(SOURCE_RULE,) if delta > 0 else (),
+            incoming_sources=20 + delta)
+
+    repeated = add("existing-target-at-limit", [1] * 20, distinct_targets=True)
+    repeated.current = replace(repeated.current, recipient=repeated.history[0].recipient)
+    repeated = add("repeated-target-payments", [1] * 49)
+    repeated.history = [replace(item, recipient=repeated.current.recipient) for item in repeated.history]
+    repeated = add("repeated-source-payments", incoming_sources=40)
+    repeated.history = [replace(item, sender=f"{run_id}:repeated-source") for item in repeated.history]
+
+    for suffix, delta in (("included", 0), ("excluded", -1)):
+        scenario = add(f"seven-day-cutoff-{suffix}", [390_000] * 5, 50_000,
+                       (AMOUNT_7D_RULE,) if delta == 0 else (), age_minutes=2 * 24 * 60)
+        prefix = f"{run_id}:{scenario.case_id}:edge"
+        scenario.history.append(Transfer(prefix, prefix, scenario.current.sender, scenario.current.recipient,
+                                         1, as_of - timedelta(days=7) + timedelta(milliseconds=delta)))
+        scenario = add(f"target-cutoff-{suffix}", [1] * 20,
+                       rules=(TARGET_RULE,) if delta == 0 else (), distinct_targets=True)
+        scenario.history[0] = replace(scenario.history[0],
+                                     time=as_of - timedelta(hours=24) + timedelta(milliseconds=delta))
+        scenario.expected_amount, scenario.expected_count = history_totals(scenario)
+        scenario = add(f"source-cutoff-{suffix}", rules=(SOURCE_RULE,) if delta == 0 else (),
+                       incoming_sources=21)
+        scenario.history[0] = replace(scenario.history[0],
+                                     time=as_of - timedelta(hours=24) + timedelta(milliseconds=delta))
+
+    for existing in (False, True):
+        scenario = add("self-transfer-existing" if existing else "self-transfer-new")
+        scenario.current = replace(scenario.current, recipient=scenario.current.sender)
+        if existing:
+            item = replace(scenario.current, event_id=scenario.case_id + "-history",
+                           operation_id=scenario.case_id + "-history", time=as_of - timedelta(minutes=1))
+            scenario.history.append(item)
+            scenario.expected_amount, scenario.expected_count = history_totals(scenario)
+
+    scenario = add("all-seven-rules", [9_000] * 50, 100_001, tuple(LIMITS),
+                   distinct_targets=True, incoming_sources=21)
+    for i in range(150):
+        prefix = f"{run_id}:all-seven-rules:older-{i}"
+        scenario.history.append(Transfer(prefix, prefix, scenario.current.sender, scenario.current.recipient,
+                                         11_000, as_of - timedelta(days=2)))
     return scenarios
 
 
@@ -157,7 +237,7 @@ def build_demo_scenarios(run_id: str, as_of: datetime, seed: int) -> list[Scenar
         scenarios.append(make_scenario(run_id, as_of, f"{name}-{index:03d}", description,
                                        amounts, current, rules, minutes=minutes))
 
-    for name, quota, low, high in (("new-sender", 25, 0, 0),
+    for name, quota, low, high in (("new-sender", 1, 0, 0),
                                    ("occasional-sender", 55, 1, 8),
                                    ("active-sender", 20, 9, 40)):
         for index in range(1, quota + 1):
@@ -226,15 +306,44 @@ def history_totals(scenario: Scenario, history=None) -> tuple[int, int]:
     return sum(transfer.amount for transfer in eligible), len({t.operation_id for t in eligible})
 
 
+def scenario_features(scenario: Scenario, history) -> tuple[dict, dict]:
+    current = scenario.current
+    unique = {item.event_id: item for item in history}
+    eligible = [item for item in unique.values()
+                if item.event_id != current.event_id
+                and current.time - timedelta(days=7) <= item.time < current.time]
+    outgoing = [item for item in eligible if item.sender == current.sender]
+    outgoing_day = [item for item in outgoing if item.time >= current.time - timedelta(hours=24)]
+    incoming_day = [item for item in eligible if item.recipient == current.sender
+                    and item.time >= current.time - timedelta(hours=24)]
+    targets = {item.recipient for item in outgoing_day}
+    sources = {item.sender for item in incoming_day}
+    values = dict(zip(HISTORY_KEYS, (
+        sum(item.amount for item in outgoing_day), len({item.operation_id for item in outgoing_day}),
+        sum(item.amount for item in outgoing), len({item.operation_id for item in outgoing}),
+        len(targets), len(sources),
+    ), strict=True))
+    projected = dict(zip(PROJECTED_KEYS, (
+        values[HISTORY_KEYS[0]] + current.amount, values[HISTORY_KEYS[1]] + 1,
+        values[HISTORY_KEYS[2]] + current.amount, values[HISTORY_KEYS[3]] + 1,
+        len(targets | {current.recipient}),
+        len(sources | ({current.sender} if current.sender == current.recipient else set())),
+    ), strict=True))
+    return values, projected
+
+
 def validate(scenarios: list[Scenario]) -> None:
     history = [item for scenario in scenarios for item in scenario.history]
     for scenario in scenarios:
         amount, count = history_totals(scenario, history)
         if (amount, count) != (scenario.expected_amount, scenario.expected_count):
             raise ValueError(f"Incorrect history expectations: {scenario.case_id}")
+        _, projected = scenario_features(scenario, history)
         matched = tuple(rule for rule, value in (
             (AMOUNT_RULE, amount + scenario.current.amount),
             (COUNT_RULE, count + 1), (SINGLE_RULE, scenario.current.amount),
+            (AMOUNT_7D_RULE, projected["amount7d"]), (COUNT_7D_RULE, projected["count7d"]),
+            (TARGET_RULE, projected["targetCount24h"]), (SOURCE_RULE, projected["sourceCount24h"]),
         ) if value > LIMITS[rule])
         if matched != scenario.matched_rules:
             raise ValueError(f"Incorrect rule expectations: {scenario.case_id}")
@@ -272,7 +381,9 @@ def movement_rows(transfer: Transfer) -> list[dict]:
         "source_event_id": transfer.event_id, "operation_id": transfer.operation_id,
         "correlation_id": None, "source": SOURCE,
         "event_type": f"money_movement.transfer.{direction}", "schema_version": 1,
-        "account_id": account, "amount": transfer.amount, "currency": "EUR",
+        "account_id": account,
+        "counterparty_account_id": transfer.recipient if direction == "out" else transfer.sender,
+        "amount": transfer.amount, "currency": "EUR",
         "event_time": timestamp, "received_at": timestamp,
     } for direction, account in (("out", transfer.sender), ("in", transfer.recipient))]
 
@@ -330,11 +441,14 @@ def generate(output: Path, run_id: str, as_of: datetime, overwrite: bool = False
         "expectedAction": "BLOCK" if s.matched_rules else "ALLOW",
         "expectedMatchedRuleIds": list(s.matched_rules),
     } for s in scenarios]
+    history = [item for scenario in scenarios for item in scenario.history]
     for entry, scenario in zip(expected, scenarios, strict=True):
+        entry["expectedHistory"], entry["expectedProjected"] = scenario_features(scenario, history)
         if scenario.submit_to_history_after_evaluation:
             entry["seedAfterEvaluation"] = movement_rows(scenario.current)
+            history.append(scenario.current)
     manifest = {
-        "generatorVersion": 2, "runId": run_id, "asOf": iso_time(as_of),
+        "generatorVersion": 3, "runId": run_id, "asOf": iso_time(as_of),
         "suite": suite, "seed": seed,
         "scenarioCount": len(scenarios), "historyRowCount": len(rows),
         "stagedHistoryRowCount": sum(len(entry.get("seedAfterEvaluation", ())) for entry in expected),
@@ -344,11 +458,12 @@ def generate(output: Path, run_id: str, as_of: datetime, overwrite: bool = False
         "thresholds": LIMITS, "window": "[eventTime - 24 hours, eventTime)",
         "includeCurrentInProjectedTotals": True,
         "historySemantics": "submitted transfers, including blocked or unsuccessful submissions",
-        "ruleSetVersion": "rules-v2",
+        "ruleSetVersion": "rules-v3",
         "requirements": [
             "Use a dedicated test database, initially empty, and load history once.",
             "Set the application's 24-hour amount limit to 500000.",
             "Set the count limit to 50 and single-transfer amount limit to 100000.",
+            "Set 7-day limits to amount=2000000 and count=200, and both counterparty limits to 20.",
             "Seed history externally: current API persistence is a placeholder.",
             "Evaluate requests in order and insert any seedAfterEvaluation rows before the next request.",
             "Expect policy outcomes, not confirmed-fraud labels; compare rule IDs as a set.",
@@ -374,7 +489,7 @@ def main() -> None:
     parser.add_argument("--as-of", default=DEFAULT_AS_OF,
                         help="Fixed evaluation timestamp with explicit offset, at millisecond precision")
     parser.add_argument("--suite", choices=("demo", "core"), default="demo",
-                        help="Run the 200-case demo or the original 22-case core suite")
+                        help="Run the 200-case demo or the 46-case focused core suite")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Random seed for demo variations")
     parser.add_argument("--overwrite", action="store_true", help="Replace the six generated files")
     args = parser.parse_args()
@@ -386,7 +501,7 @@ def main() -> None:
         parser.exit(2, f"error: {error}\n")
     print(f"Generated {manifest['scenarioCount']} cases and {manifest['historyRowCount']} "
           f"history rows in {args.output.resolve()}")
-    print("Expected results target rules-v2 with limits: amount=500000, count=50, single=100000.")
+    print("Expected results target all seven rules-v3 limits recorded in manifest.json.")
 
 
 if __name__ == "__main__":

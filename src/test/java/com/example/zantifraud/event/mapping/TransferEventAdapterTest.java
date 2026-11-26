@@ -58,7 +58,7 @@ class TransferEventAdapterTest {
         assertThat(result).hasSize(2);
         assertThat(result.get(0).eventId()).isNotEqualTo(result.get(1).eventId());
         assertThat(result).extracting(FeatureEvent::data)
-                .containsOnly(new TransferLeg("account-A", 100L, "EUR"));
+                .containsOnly(new TransferLeg("account-A", 100L, "EUR", "account-A"));
     }
 
     private JsonEventEnvelope envelope(String eventId, String recipient) throws Exception {

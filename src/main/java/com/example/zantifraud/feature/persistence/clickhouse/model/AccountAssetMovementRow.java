@@ -24,6 +24,7 @@ public record AccountAssetMovementRow(
         String eventType,
         int schemaVersion,
         String accountId,
+        String counterpartyAccountId,
         Long amount,
         String currency,
         Instant eventTime,
@@ -36,6 +37,9 @@ public record AccountAssetMovementRow(
         requireNonblank(source, "source");
         requireNonblank(eventType, "eventType");
         requireNonblank(accountId, "accountId");
+        if (counterpartyAccountId != null) {
+            requireNonblank(counterpartyAccountId, "counterpartyAccountId");
+        }
         requireNonblank(currency, "currency");
         if (correlationId != null) {
             requireNonblank(correlationId, "correlationId");
@@ -62,7 +66,7 @@ public record AccountAssetMovementRow(
         return new AccountAssetMovementRow(
                 event.eventId(), event.sourceEventId(), event.operationId(), event.correlationId(),
                 event.source().toString(), event.eventType().wireValue(), event.schemaVersion(),
-                transfer.accountId(), transfer.amount(), transfer.currency(),
+                transfer.accountId(), transfer.counterpartyAccountId(), transfer.amount(), transfer.currency(),
                 event.eventTime().value().toInstant(), receivedAt);
     }
 

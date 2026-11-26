@@ -22,6 +22,10 @@ ALERT_CODES = {
     "TRANSFER_OUT_AMOUNT_24H_LIMIT_EXCEEDED",
     "TRANSFER_OUT_COUNT_24H_LIMIT_EXCEEDED",
     "TRANSFER_SINGLE_AMOUNT_LIMIT_EXCEEDED",
+    "TRANSFER_OUT_AMOUNT_7D_LIMIT_EXCEEDED",
+    "TRANSFER_OUT_COUNT_7D_LIMIT_EXCEEDED",
+    "TRANSFER_OUT_TARGET_COUNT_24H_LIMIT_EXCEEDED",
+    "TRANSFER_IN_SOURCE_COUNT_24H_LIMIT_EXCEEDED",
 }
 
 
@@ -35,30 +39,47 @@ def docker(*args, input_text=None):
 
 def history_query(payload):
     event = payload["event"]
-    event_id = generator.derived_event_id(event["eventId"], "out")
     end = datetime.fromisoformat(event["eventTime"]["value"].replace("Z", "+00:00"))
-    start = end - timedelta(hours=24)
+    lower_day = generator.sql_value("event_time", generator.clickhouse_time(end - timedelta(hours=24)))
+    lower_week = generator.sql_value("event_time", generator.clickhouse_time(end - timedelta(days=7)))
+    upper = generator.sql_value("event_time", generator.clickhouse_time(end))
+    account = generator.sql_value("account_id", event["data"]["fromAccountId"])
+    target = generator.sql_value("counterparty_account_id", event["data"]["toAccountId"])
+    source_event_id = generator.sql_value("source_event_id", event["eventId"])
+    # Keep this check independent of the application's parameterized query.
     return (
-        "SELECT sum(toInt128(amount)), uniqExact(operation_id) "
-        "FROM account_asset_movements FINAL "
-        f"WHERE account_id = {generator.sql_value('account_id', event['data']['fromAccountId'])} "
-        "AND event_type = 'money_movement.transfer.out' "
-        f"AND event_time >= {generator.sql_value('event_time', generator.clickhouse_time(start))} "
-        f"AND event_time < {generator.sql_value('event_time', generator.clickhouse_time(end))} "
-        f"AND event_id != {generator.sql_value('event_id', event_id)};"
+        f"WITH event_time >= {lower_day} AS recent, "
+        "event_type = 'money_movement.transfer.out' AS outgoing, "
+        "event_type = 'money_movement.transfer.in' AS incoming "
+        "SELECT sumIf(toInt128(amount), outgoing AND recent), "
+        "uniqExactIf(operation_id, outgoing AND recent), "
+        "sumIf(toInt128(amount), outgoing), uniqExactIf(operation_id, outgoing), "
+        "uniqExactIf(counterparty_account_id, outgoing AND recent), "
+        "uniqExactIf(counterparty_account_id, incoming AND recent), "
+        f"countIf(outgoing AND recent AND counterparty_account_id = {target}) > 0, "
+        "countIf(incoming AND recent AND counterparty_account_id = account_id) > 0 "
+        f"FROM account_asset_movements FINAL WHERE account_id = {account} "
+        "AND event_type IN ('money_movement.transfer.out', 'money_movement.transfer.in') "
+        f"AND event_time >= {lower_week} AND event_time < {upper} "
+        f"AND source_event_id != {source_event_id};"
     )
 
 
-def evaluate_case(opener, api_url, payload, expected, history_amount, history_count):
+def evaluate_case(opener, api_url, payload, expected, totals):
     event = payload["event"]
     started = time.perf_counter()
     req = urllib.request.Request(api_url, json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json"}, method="POST")
-    expected_history = expected["expectedHistory"]
-    history_checks = [
-        ("history amount", expected_history["transfer-out-amount-24h"], history_amount),
-        ("history count", expected_history["transfer-out-count-24h"], history_count),
-    ]
+    history = dict(zip(generator.HISTORY_KEYS, totals[:6], strict=True))
+    amount, count, week_amount, week_count, targets, sources, target_seen, self_seen = totals
+    self_transfer = event["data"]["fromAccountId"] == event["data"]["toAccountId"]
+    projected = dict(zip(generator.PROJECTED_KEYS, (
+        amount + event["data"]["amount"], count + 1,
+        week_amount + event["data"]["amount"], week_count + 1,
+        targets + int(not target_seen), sources + int(self_transfer and not self_seen),
+    ), strict=True))
+    history_checks = [(key, value, history[key]) for key, value in expected["expectedHistory"].items()]
+    history_checks.extend((key, value, projected[key]) for key, value in expected["expectedProjected"].items())
     checks = history_checks.copy()
     body, actual = None, {}
     try:
@@ -98,7 +119,8 @@ def evaluate_case(opener, api_url, payload, expected, history_amount, history_co
         "transaction": {"requestId": payload["requestId"], "eventId": event["eventId"],
                         "operationId": event["operationId"], "eventTime": event["eventTime"]["value"],
                         **event["data"]},
-        "actualHistory": {"amount": history_amount, "count": history_count},
+        "actualHistory": history,
+        "actualProjected": projected,
         "mismatches": mismatches,
     }
 
@@ -115,8 +137,8 @@ def evaluate_batch(client, opener, api_url, batch, log):
         raise RuntimeError("Unexpected number of ClickHouse feature-query results")
     results = []
     for (payload, expected), total in zip(batch, totals, strict=True):
-        amount, count = map(int, total.split("\t"))
-        result = evaluate_case(opener, api_url, payload, expected, amount, count)
+        totals = tuple(map(int, total.split("\t")))
+        result = evaluate_case(opener, api_url, payload, expected, totals)
         results.append(result)
         actual = result["actual"]
         alerts = alert_display(actual) or "No result"
@@ -138,19 +160,28 @@ def write_results_csv(path, results):
             "24h operations including current", "Actual alerts", "Actual recommendation",
             "HTTP status", "Evaluation status", "Expected alerts", "Expected recommendation",
             "Test result", "Mismatch detail",
+            "Prior 7d outgoing amount (cents)", "Prior 7d outgoing operations",
+            "7d amount including current (cents)", "7d operations including current",
+            "Prior 24h distinct target accounts", "24h distinct target accounts including current",
+            "Prior 24h distinct source accounts", "24h distinct source accounts including current",
         ])
         for result in results:
             txn, history = result["transaction"], result["actualHistory"]
+            projected = result["actualProjected"]
             expected, actual = result["expected"], result["actual"]
             writer.writerow([
                 result["caseId"], expected["description"], txn["requestId"], txn["eventId"],
                 txn["operationId"], txn["fromAccountId"], txn["toAccountId"], txn["eventTime"],
-                txn["currency"], txn["amount"], history["amount"], history["count"],
-                history["amount"] + txn["amount"], history["count"] + 1, alert_display(actual),
+                txn["currency"], txn["amount"], history["transfer-out-amount-24h"], history["transfer-out-count-24h"],
+                projected["amount24h"], projected["count24h"], alert_display(actual),
                 actual.get("action"), actual.get("httpStatus"), actual.get("status"),
                 ", ".join(expected["expectedMatchedRuleIds"]) or "No alert",
                 expected["expectedAction"], "PASS" if result["passed"] else "FAIL",
                 " | ".join(result["mismatches"]),
+                history["transfer-out-amount-7d"], history["transfer-out-count-7d"],
+                projected["amount7d"], projected["count7d"],
+                history["transfer-out-target-count-24h"], projected["targetCount24h"],
+                history["transfer-in-source-count-24h"], projected["sourceCount24h"],
             ])
 
 
@@ -183,10 +214,14 @@ def main():
         log(f"Endpoint: {args.api_url}")
         log(f"Fixture namespace: {run_id}; suite: {args.suite}; seed: {args.seed}")
         env_names = ("TRANSFER_OUT_AMOUNT_24H_LIMIT", "TRANSFER_OUT_COUNT_24H_LIMIT",
-                     "TRANSFER_SINGLE_AMOUNT_LIMIT")
+                     "TRANSFER_SINGLE_AMOUNT_LIMIT", "TRANSFER_OUT_AMOUNT_7D_LIMIT",
+                     "TRANSFER_OUT_COUNT_7D_LIMIT", "TRANSFER_OUT_TARGET_COUNT_24H_LIMIT",
+                     "TRANSFER_IN_SOURCE_COUNT_24H_LIMIT")
         limits = dict(zip(env_names, docker("exec", "-T", "app", "printenv", *env_names).splitlines()))
         for name, limit in limits.items():
             log(f"Deployed {name}={limit}")
+        if list(limits.values()) != list(map(str, generator.LIMITS.values())):
+            raise RuntimeError("Deployed rule limits differ from fixture limits")
         client = ['exec', '-T', 'clickhouse', 'sh', '-c',
                   'exec clickhouse-client --user "$CLICKHOUSE_USER" '
                   '--password "$CLICKHOUSE_PASSWORD" --database "$CLICKHOUSE_DB" --multiquery']

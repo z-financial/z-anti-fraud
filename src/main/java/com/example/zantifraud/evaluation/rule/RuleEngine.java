@@ -10,29 +10,36 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Objects;
 
-import static com.example.zantifraud.feature.model.TransferFeatureKeys.TRANSFER_OUT_AMOUNT_24H;
-import static com.example.zantifraud.feature.model.TransferFeatureKeys.TRANSFER_OUT_COUNT_24H;
+import static com.example.zantifraud.feature.model.TransferFeatureKeys.*;
 
-/** Evaluates the V1 rules and reports findings for the decision policy. */
+/** Evaluates every configured transfer rule independently using strict greater-than limits. */
 @Component
 public class RuleEngine {
-    public static final String RULE_SET_VERSION = "rules-v2";
+    public static final String RULE_SET_VERSION = "rules-v3";
 
-    private static final String TRANSFER_OUT_LIMIT_RULE = "transfer-out-amount-24h-limit";
-    private static final String TRANSFER_COUNT_LIMIT_RULE = "transfer-out-count-24h-limit";
-    private static final String TRANSFER_SINGLE_LIMIT_RULE = "transfer-single-amount-limit";
-
-    private final long transferOutAmount24hLimit;
-    private final long transferOutCount24hLimit;
-    private final long transferSingleAmountLimit;
+    private final long amount24hLimit;
+    private final long count24hLimit;
+    private final long singleAmountLimit;
+    private final long amount7dLimit;
+    private final long count7dLimit;
+    private final long targetCount24hLimit;
+    private final long sourceCount24hLimit;
 
     public RuleEngine(
-            @Value("${risk.rules.transfer-out-amount-24h-limit}") Long transferOutAmount24hLimit,
-            @Value("${risk.rules.transfer-out-count-24h-limit}") Long transferOutCount24hLimit,
-            @Value("${risk.rules.transfer-single-amount-limit}") Long transferSingleAmountLimit) {
-        this.transferOutAmount24hLimit = positiveLimit(transferOutAmount24hLimit, "24-hour outgoing amount");
-        this.transferOutCount24hLimit = positiveLimit(transferOutCount24hLimit, "24-hour outgoing count");
-        this.transferSingleAmountLimit = positiveLimit(transferSingleAmountLimit, "single-transfer amount");
+            @Value("${risk.rules.transfer-out-amount-24h-limit}") Long amount24hLimit,
+            @Value("${risk.rules.transfer-out-count-24h-limit}") Long count24hLimit,
+            @Value("${risk.rules.transfer-single-amount-limit}") Long singleAmountLimit,
+            @Value("${risk.rules.transfer-out-amount-7d-limit}") Long amount7dLimit,
+            @Value("${risk.rules.transfer-out-count-7d-limit}") Long count7dLimit,
+            @Value("${risk.rules.transfer-out-target-count-24h-limit}") Long targetCount24hLimit,
+            @Value("${risk.rules.transfer-in-source-count-24h-limit}") Long sourceCount24hLimit) {
+        this.amount24hLimit = positiveLimit(amount24hLimit, "24-hour outgoing amount");
+        this.count24hLimit = positiveLimit(count24hLimit, "24-hour outgoing count");
+        this.singleAmountLimit = positiveLimit(singleAmountLimit, "single-transfer amount");
+        this.amount7dLimit = positiveLimit(amount7dLimit, "7-day outgoing amount");
+        this.count7dLimit = positiveLimit(count7dLimit, "7-day outgoing count");
+        this.targetCount24hLimit = positiveLimit(targetCount24hLimit, "24-hour outgoing target count");
+        this.sourceCount24hLimit = positiveLimit(sourceCount24hLimit, "24-hour incoming source count");
     }
 
     public RuleEvaluation evaluate(EventModel event, FeatureSnapshot features) {
@@ -44,48 +51,39 @@ public class RuleEngine {
         if (!(event.data() instanceof Transfer transfer)) {
             throw new IllegalArgumentException("A transfer payload is required");
         }
-
         return new RuleEvaluation(List.of(
-                evaluateTransferOutLimit(transfer, features),
-                evaluateTransferCountLimit(features),
-                evaluateTransferSingleLimit(transfer)));
+                rollingRule(features, TRANSFER_OUT_AMOUNT_24H, amount24hLimit, transfer.amount(),
+                        "TRANSFER_OUT_AMOUNT_24H_LIMIT_EXCEEDED", "TRANSFER_OUT_HISTORY_UNAVAILABLE"),
+                rollingRule(features, TRANSFER_OUT_COUNT_24H, count24hLimit, 1,
+                        "TRANSFER_OUT_COUNT_24H_LIMIT_EXCEEDED", "TRANSFER_OUT_COUNT_HISTORY_UNAVAILABLE"),
+                outcome("transfer-single-amount-limit", transfer.amount() > singleAmountLimit,
+                        "TRANSFER_SINGLE_AMOUNT_LIMIT_EXCEEDED"),
+                rollingRule(features, TRANSFER_OUT_AMOUNT_7D, amount7dLimit, transfer.amount(),
+                        "TRANSFER_OUT_AMOUNT_7D_LIMIT_EXCEEDED", "TRANSFER_OUT_AMOUNT_7D_HISTORY_UNAVAILABLE"),
+                rollingRule(features, TRANSFER_OUT_COUNT_7D, count7dLimit, 1,
+                        "TRANSFER_OUT_COUNT_7D_LIMIT_EXCEEDED", "TRANSFER_OUT_COUNT_7D_HISTORY_UNAVAILABLE"),
+                rollingRule(features, TRANSFER_OUT_TARGET_COUNT_24H, targetCount24hLimit, 0,
+                        "TRANSFER_OUT_TARGET_COUNT_24H_LIMIT_EXCEEDED", "TRANSFER_OUT_TARGET_HISTORY_UNAVAILABLE"),
+                rollingRule(features, TRANSFER_IN_SOURCE_COUNT_24H, sourceCount24hLimit, 0,
+                        "TRANSFER_IN_SOURCE_COUNT_24H_LIMIT_EXCEEDED", "TRANSFER_IN_SOURCE_HISTORY_UNAVAILABLE")));
     }
 
-    private RuleOutcome evaluateTransferOutLimit(Transfer transfer, FeatureSnapshot features) {
-        Object value = features.values().get(TRANSFER_OUT_AMOUNT_24H);
-        if (!(value instanceof Long history) || history < 0) {
-            return new RuleOutcome(TRANSFER_OUT_LIMIT_RULE, RuleOutcomeStatus.UNAVAILABLE,
-                    "TRANSFER_OUT_HISTORY_UNAVAILABLE");
+    private RuleOutcome rollingRule(FeatureSnapshot features, String key, long limit, long increment,
+                                    String violationCode, String unavailableCode) {
+        String ruleId = key + "-limit";
+        Object value = features.values().get(key);
+        if (!(value instanceof Long history) || history < 0 || features.unavailableFeatures().contains(key)) {
+            return new RuleOutcome(ruleId, RuleOutcomeStatus.UNAVAILABLE, unavailableCode);
         }
-        // Subtract the current amount from the limit to avoid overflowing the projected total.
-        long remainingAllowance = transferOutAmount24hLimit - transfer.amount();
-        if (history > remainingAllowance) {
-            return new RuleOutcome(TRANSFER_OUT_LIMIT_RULE, RuleOutcomeStatus.MATCHED,
-                    "TRANSFER_OUT_AMOUNT_24H_LIMIT_EXCEEDED");
-        }
-        return new RuleOutcome(TRANSFER_OUT_LIMIT_RULE, RuleOutcomeStatus.NOT_MATCHED, null);
+        // Subtraction avoids overflowing when history or the current amount approaches Long.MAX_VALUE.
+        return outcome(ruleId, history > limit - increment, violationCode);
     }
 
-    private RuleOutcome evaluateTransferCountLimit(FeatureSnapshot features) {
-        Object value = features.values().get(TRANSFER_OUT_COUNT_24H);
-        if (!(value instanceof Long history) || history < 0) {
-            return new RuleOutcome(TRANSFER_COUNT_LIMIT_RULE, RuleOutcomeStatus.UNAVAILABLE,
-                    "TRANSFER_OUT_COUNT_HISTORY_UNAVAILABLE");
+    private RuleOutcome outcome(String ruleId, boolean matched, String code) {
+        if (matched) {
+            return new RuleOutcome(ruleId, RuleOutcomeStatus.MATCHED, code);
         }
-        // history + 1 > limit, without overflowing even when history is Long.MAX_VALUE.
-        if (history >= transferOutCount24hLimit) {
-            return new RuleOutcome(TRANSFER_COUNT_LIMIT_RULE, RuleOutcomeStatus.MATCHED,
-                    "TRANSFER_OUT_COUNT_24H_LIMIT_EXCEEDED");
-        }
-        return new RuleOutcome(TRANSFER_COUNT_LIMIT_RULE, RuleOutcomeStatus.NOT_MATCHED, null);
-    }
-
-    private RuleOutcome evaluateTransferSingleLimit(Transfer transfer) {
-        if (transfer.amount() > transferSingleAmountLimit) {
-            return new RuleOutcome(TRANSFER_SINGLE_LIMIT_RULE, RuleOutcomeStatus.MATCHED,
-                    "TRANSFER_SINGLE_AMOUNT_LIMIT_EXCEEDED");
-        }
-        return new RuleOutcome(TRANSFER_SINGLE_LIMIT_RULE, RuleOutcomeStatus.NOT_MATCHED, null);
+        return new RuleOutcome(ruleId, RuleOutcomeStatus.NOT_MATCHED, null);
     }
 
     private static long positiveLimit(Long limit, String name) {

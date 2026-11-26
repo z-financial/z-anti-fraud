@@ -44,26 +44,26 @@ class ClickHouseTransferHistoryIntegrationTest {
                 insert(connection, table, "other-account", "other-account", "account-2", "EUR", "out", start, 1000);
                 insert(connection, table, "other-currency", "other-currency", "account-1", "USD", "out", start, 1000);
 
-                String sql = AccountAssetMovementRepository.TRANSFER_OUT_TOTALS_SQL
+                String sql = AccountAssetMovementRepository.TRANSFER_HISTORY_SQL
                         .replace("account_asset_movements", table);
                 try (PreparedStatement query = connection.prepareStatement(sql)) {
                     query.setQueryTimeout(10);
-                    query.setString(1, "account-1");
-                    query.setLong(2, start.toEpochMilli());
-                    query.setLong(3, end.toEpochMilli());
+                    query.setLong(1, end.toEpochMilli());
+                    query.setString(2, "target");
+                    query.setString(3, "account-1");
                     query.setString(4, "current-event");
                     try (ResultSet result = query.executeQuery()) {
                         assertThat(result.next()).isTrue();
-                        assertThat(result.getBigDecimal("transfer_out_count").longValueExact()).isEqualTo(3);
-                        assertThat(result.getBigDecimal("transfer_out_amount").toBigIntegerExact())
+                        assertThat(result.getBigDecimal("count_24h").longValueExact()).isEqualTo(3);
+                        assertThat(result.getBigDecimal("amount_24h").toBigIntegerExact())
                                 .isEqualTo(BigInteger.valueOf(Long.MAX_VALUE).multiply(BigInteger.TWO)
                                         .add(BigInteger.valueOf(1010)));
                     }
-                    query.setString(1, "no-history");
+                    query.setString(3, "no-history");
                     try (ResultSet result = query.executeQuery()) {
                         assertThat(result.next()).isTrue();
-                        assertThat(result.getBigDecimal("transfer_out_count").longValueExact()).isZero();
-                        assertThat(result.getBigDecimal("transfer_out_amount").toBigIntegerExact()).isZero();
+                        assertThat(result.getBigDecimal("count_24h").longValueExact()).isZero();
+                        assertThat(result.getBigDecimal("amount_24h").toBigIntegerExact()).isZero();
                     }
                 }
             } finally {
@@ -76,17 +76,18 @@ class ClickHouseTransferHistoryIntegrationTest {
                         String accountId, String currency, String direction, Instant time, long amount) throws SQLException {
         String sql = "INSERT INTO " + table + " (event_id, source_event_id, operation_id, source, event_type, schema_version, "
                 + "account_id, amount, currency, event_time, received_at) "
-                + "SELECT ?, 'source-test', ?, 'urn:service:transfers', ?, 1, ?, ?, ?, "
+                + "SELECT ?, ?, ?, 'urn:service:transfers', ?, 1, ?, ?, ?, "
                 + "fromUnixTimestamp64Milli(?, 'UTC'), fromUnixTimestamp64Milli(?, 'UTC')";
         try (PreparedStatement insert = connection.prepareStatement(sql)) {
             insert.setString(1, eventId);
-            insert.setString(2, operationId);
-            insert.setString(3, "money_movement.transfer." + direction);
-            insert.setString(4, accountId);
-            insert.setLong(5, amount);
-            insert.setString(6, currency);
-            insert.setLong(7, time.toEpochMilli());
+            insert.setString(2, eventId);
+            insert.setString(3, operationId);
+            insert.setString(4, "money_movement.transfer." + direction);
+            insert.setString(5, accountId);
+            insert.setLong(6, amount);
+            insert.setString(7, currency);
             insert.setLong(8, time.toEpochMilli());
+            insert.setLong(9, time.toEpochMilli());
             insert.executeUpdate();
         }
     }
