@@ -23,3 +23,13 @@ Assume a valid transfer between different accounts, a single-transfer limit of 1
 A caller must distinguish a completed block from an unavailable evaluation. Its own outage response remains outside this specification. These are acceptance examples. See [coverage and limitations](../technical-design/v1.md#evidence-limits) before treating them as executed tests.
 
 [Domain definitions](../domain/transfers.md) · [Decision flow](../technical-design/v1.md) · [API](../risk-api-v1.md)
+
+## Research-only burst policy
+
+<!-- SUMMARY:START -->
+**D3 · Confirmed experiment, unimplemented.** Add a rule for more than eight outgoing transfers by one sender in ten minutes. Include the current submission exactly once. With the seven baseline rules clear, the eighth passes and the ninth produces a block recommendation. The caller retains responsibility for execution. The shipped V1 policy still has seven rules.
+<!-- SUMMARY:END -->
+
+For the [controlled comparison](../research/evaluation.md#controlled-change), use small amounts and distinct operations. With seven prior outgoing transfers in the window, the current transfer makes eight. With eight prior transfers it makes nine. Incoming payments do not increase that count. Include a repeated delivery of the current event to check that it cannot increment the count twice.
+
+Use the [existing window convention](../risk-api-v1.md#transfer-history-features) for the proposed boundary fixtures. Place a prior submission exactly ten minutes earlier, then just outside the window. Keep this experiment separate from production quota enforcement.

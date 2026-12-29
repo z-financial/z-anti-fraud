@@ -2,6 +2,8 @@
 
 This directory preserves the earlier designs, reports and dataset studies for historical reference. Use the table to trace an older claim to its current documentation before relying on it.
 
+[Discussion coverage and reconciliation](reconciliation.md) · Decisions, alternatives and evidence gaps
+
 80 historical files · [Snapshot](6048a44/) at `6048a44` · [Current documentation](../README.md)
 
 | Original topic | Historical entry | Current entry |

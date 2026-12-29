@@ -4,7 +4,7 @@ Development reference · [Current work](../../CURRENT.md) · [Release review](re
 
 | Participant | Role | Responsibility |
 | --- | --- | --- |
-| Julian | Human project owner | Sets product and research scope, decides trade-offs and confirms or defers disputed choices. [Open decisions](../decisions/transfer-evaluation.md#open-choices) |
+| Julian | Human project owner | Sets product and research scope, decides trade-offs and confirms or defers disputed choices. [Deferred questions](../decisions/transfer-evaluation.md#deferred-architecture-questions) |
 | Noa | AI design reviewer in ChatGPT | Reviews the product and technical documents, tests assumptions and identifies missing or conflicting evidence. [Review guide](../../NOA.md) |
 | Reed | AI engineering assistant in Codex | Maintains the documents, checks code and tests at a stated revision, and implements agreed changes within scope. [Engineering guide](../../AGENTS.md) |
 
@@ -18,4 +18,4 @@ Use the [handoff](../../workflow/templates/handoff.md) when switching tools or r
 
 ## Example
 
-Noa compared the startup and live-update proposals. Julian agreed to [test both configurations](../decisions/transfer-evaluation.md#rq2-comparison-baseline). Reed checked the V1 implementation and recorded the [remaining feature design question](../technical-design/v2.md#counterparty-compatibility).
+Noa compared the startup and live-update proposals. Julian agreed to [test both configurations](../decisions/transfer-evaluation.md#rq2-comparison-baseline). Reed checked the V1 implementation and recorded the [membership behavior](../technical-design/v2.md#counterparty-compatibility) and the deferred responsibility boundary.

@@ -10,7 +10,15 @@ Generated from the linked documents. Follow a heading for details. Edit the sour
 
 **Confirmed research design · V2 planned.** Compare three configurations with the same seven V1 transfer rules. V1 runs Java rules with thresholds loaded at startup. V2-A loads configurable features and Drools rules at startup. V2-B adds live activation. Comparing V1 with V2-A isolates the work of changing a policy. Comparing V2-A with V2-B measures the effect of removing the restart.
 
-Retain the nullable counterparty field and V1 counting behavior. Both V2 configurations must demonstrate equivalent results before the change experiment. The design for configurable distinct counts remains open.
+Retain the nullable counterparty field and V1 counting behavior. Require equivalent behavior with healthy dependencies before introducing the eighth rule. Compare partial failures separately because V2 may retain usable evidence when one query fails.
+
+## [December review decisions](../decisions/transfer-evaluation.md#december-review-decisions)
+
+**Confirmed by the project owner on 29 December 2026 · Planned for V2.** Support configurable historical membership checks and ignore unknown counterparty IDs in distinct counts. Use an internal revision to verify that each request sees one configuration. For the adaptability study, add a rule that blocks the ninth outgoing transfer in ten minutes. Measure each stage of the change and the total time to verified behavior. Compare healthy runs separately from partial failures.
+
+## [Deferred architecture questions](../decisions/transfer-evaluation.md#deferred-architecture-questions)
+
+**Q1–Q3 · Deferred.** The owner postponed decisions on current-event parameters, ownership of projected values and the boundary between configuration and Java. Revisit them after historical reconciliation and independent review. The membership requirement establishes the behavior while leaving these interfaces open.
 
 ## [Identity and history](../domain/transfers.md#identity-and-history)
 
@@ -24,9 +32,21 @@ Amounts are positive integers in upstream units. Windows end at the event timest
 
 The amount alone can establish a violation. If the history lookup fails and the amount is within its limit, the evaluator cannot clear the transfer. Treating a failed lookup as empty history would hide activity that could change the decision.
 
+## [Research-only burst policy](../product/transfer-risk.md#research-only-burst-policy)
+
+**D3 · Confirmed experiment, unimplemented.** Add a rule for more than eight outgoing transfers by one sender in ten minutes. Include the current submission exactly once. With the seven baseline rules clear, the eighth passes and the ninth produces a block recommendation. The caller retains responsibility for execution. The shipped V1 policy still has seven rules.
+
 ## [What Demo 1 established](../research/evaluation.md#what-demo-1-established)
 
 **Reported measurement · 26 November 2026.** A local Docker run evaluated 10,000 sequential requests after 500 warm-ups against one million fixed history rows. Throughput was 47.54 requests per second and client p95 was 24.144 ms. All measured requests returned HTTP 200. The exercise measured a single-client V1 workload. It gives no estimate of fraud accuracy, concurrent capacity or V2 improvement. The exact build used for the run remains unverified.
+
+## [Measuring policy changes](../research/evaluation.md#measuring-policy-changes)
+
+**RQ2 · D3–D6 confirmed, experiments pending.** Start with equivalent healthy behavior on all seven rules. Then add an eighth rule that blocks the ninth outgoing transfer by the same sender within ten minutes. Compare V1 with V2-A to assess configurable policy changes and V2-A with V2-B to assess live activation. Record editing, validation, build, activation and total time independently. Verify the changed outcome and the configuration used by each evaluation.
+
+## [Resilience](../research/evaluation.md#resilience)
+
+**D7 · Separate experiment, unrun.** A failed V1 history query removes all six history features. Independent V2 groups could retain enough evidence to block. Test partial loss separately from healthy equivalence. Record which observations survived and how they affected the decision.
 
 ## [Evaluation sequence](../technical-design/v1.md#evaluation-sequence)
 
@@ -38,16 +58,16 @@ Six rolling checks use historical features. A seventh compares the current trans
 
 **Proposed.** The router selects rules by event type. A coordinator collects their feature dependencies, retrieves the required aggregates and evaluates Drools rules against one consistent configuration. The decision policy combines the findings. The intended benefit is lower effort to change a supported policy. Performance and detection gains still require measurement.
 
-Both V2 configurations must reproduce all seven V1 rules with the same thresholds, units, history and decision policy. Two rules depend on whether a counterparty has already appeared in the window. A historical count alone cannot answer that question.
+With healthy dependencies, both V2 configurations must reproduce all seven V1 rules with the same thresholds, units, history and decision policy. Two rules depend on whether a counterparty has already appeared in the window. A historical count alone cannot answer that question.
 
 ## [Counterparty compatibility](../technical-design/v2.md#counterparty-compatibility)
 
-**Required behavior · Feature design open.** Preserve nullable counterparty IDs in stored history. Count distinct known recipients and incoming sources separately for the sender over 24 hours. Include the current recipient once. Only a self-transfer can add the sender as an incoming source, and only if absent. A failed history read leaves both counts unavailable.
+**D1 and D2 · Confirmed behavior, planned implementation.** Configurable `EXISTS` tests whether a known value occurs in eligible history. Preserve nullable counterparty IDs in storage and exclude unknown IDs from distinct counts. Count distinct known recipients and incoming sources separately for the sender over 24 hours. Include the current recipient once. Only a self-transfer can add the sender as an incoming source, and only if absent. A failed lookup cannot establish absence.
 
 ## [When configuration takes effect](../technical-design/v2.md#when-configuration-takes-effect)
 
-**Confirmed for RQ2 · V2 planned.** V2-A loads configurable features and Drools rules at startup. A change requires a restart. V2-B activates a validated configuration while serving requests. The proposed design keeps each in-flight request on its original snapshot and leaves the active configuration intact if validation fails.
+**Confirmed for RQ2 · V2 planned.** V2-A loads configurable features and Drools rules at startup. A change requires a restart. V2-B activates a validated configuration while serving requests. An internal revision identifies the immutable configuration used by each evaluation. An in-flight request keeps its original snapshot. A failed update leaves the active revision intact.
 
 ## [Event synchronization](../technical-design/v2.md#event-synchronization)
 
-**Proposed.** A separate sync call writes submitted activity, including blocked attempts, to ClickHouse. Evaluation accounts for the current event once. A caller relying on an earlier transfer waits for that transfer’s sync acknowledgment. The proposed retry contract requires stable identity and unchanged data. V1 has no such write endpoint.
+**Recovered V2.0 direction · Unimplemented.** A separate API call writes submitted activity, including blocked attempts, to ClickHouse. Evaluation accounts for the current event once. A caller relying on an earlier transfer waits for that transfer’s sync acknowledgment. The proposed retry contract requires stable identity and unchanged data. V1 has no such write endpoint.

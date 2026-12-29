@@ -1,18 +1,16 @@
 # Z-Anti-Fraud · Current work
 
-[Directory map](doc/README.md) · [Quick recall](doc/abstracts/topics.md) · [Participants](doc/planning/roles.md) · [Release review](doc/planning/release.md) · [Workflow](workflow/README.md)
+[Documentation map](doc/README.md) · [Topic abstracts](doc/abstracts/topics.md) · [Participants](doc/planning/roles.md) · [Workflow](workflow/README.md)
 
-## Where we are
+## Next step
 
-| Topic | What is established | Next question |
+**Noa’s independent review of the [historical reconciliation](doc/planning/review-handoff.md) comes first.** The merged knowledge base at `4b0e675` was approved. This follow-up captures later decisions and the accessible history as of 29 December 2026. The review of these additions is pending.
+
+| Topic | Current position | Next check |
 | --- | --- | --- |
-| [V1 evaluation](doc/technical-design/v1.md) | Seven rules use preloaded history and the current transfer. The [503 example](doc/risk-api-v1.md#decision-policy) lists all six history failures. | Verify null counterparty rows against ClickHouse. |
-| [Demo 1](doc/research/evaluation.md) | A saved run measured 10,000 single-client requests. | Can the original build and configuration be recovered for a fair comparison? |
-| [RQ2 comparison](doc/decisions/transfer-evaluation.md#rq2-comparison-baseline) | Compare V1, V2-A at startup and V2-B with live activation using all seven rules. Both V2 configurations are planned. | Define [counterparty counting](doc/technical-design/v2.md#counterparty-compatibility) and select the [policy change](doc/research/evaluation.md#measuring-policy-changes). |
-| [Migration](doc/archive/README.md) | The initial 80-file collection is archived. The V1 transfer path is the first worked example. | Review the remaining archive and discussions by topic. |
+| [Historical record](doc/archive/reconciliation.md) | All listed core discussions and selected related discussions were screened. The [80-file snapshot](doc/archive/README.md) is preserved. | Review source gaps and the global versus source-scoped event ID contract with Julian. |
+| [Decisions](doc/decisions/transfer-evaluation.md#december-review-decisions) | D1–D7 agreed. V2 remains planned. | Keep [Q1–Q3](doc/decisions/transfer-evaluation.md#deferred-architecture-questions) deferred through review. |
+| [V1](doc/technical-design/v1.md) | Seven rules use preloaded history. The caller owns execution. | Live verification of null counterparty history remains outstanding. |
+| [Research](doc/research/evaluation.md) | Compare healthy V1, V2-A and V2-B before adding the ninth-transfer rule. Measure partial failures separately. | Verify run provenance and the proposed measurement procedure. No V2 results yet. |
 
-The first documentation review covered `ffe09a8`. It confirmed the V1 outage explanation and clarified the research plan. The MSc prototype remains independent of live Z-Financial integration.
-
-## Next review
-
-Noa can review the [remaining choices](doc/decisions/transfer-evaluation.md#open-choices). Reed can compare the candidate design with [V1 fixtures](doc/implementation-index/v1.md). See the [migration queue](doc/planning/migration.md) for the remaining historical work.
+The MSc prototype remains independent of live Z-Financial integration. See the [migration queue](doc/planning/migration.md) and [release review](doc/planning/release.md).
