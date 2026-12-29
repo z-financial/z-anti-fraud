@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title description">
+  <title id="title">Anti-fraud architecture research and prototype evaluation</title>
+  <desc id="description">The research designs a configurable architecture into which organisations supply rules, models, scoring policies and review outcomes. To evaluate the architecture, working prototypes of successive architecture versions are built and tested through controlled experiments. The method section includes evaluation of configuration effort, integration effort, latency, throughput and feedback support, providing evidence to refine the design. Rules and models are replaceable experimental components.</desc>
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; fill: #173552; }
+      .title { font-size: 40px; font-weight: 700; }
+      .subtitle { font-size: 23px; fill: #526980; }
+      .heading { font-size: 28px; font-weight: 700; }
+      .lead { font-size: 20px; fill: #526980; }
+      .input { font-size: 18px; font-weight: 600; }
+      .box-heading { font-size: 25px; font-weight: 700; }
+      .body { font-size: 22px; }
+      .output { font-size: 22px; font-weight: 600; }
+      .metric-heading { font-size: 23px; font-weight: 700; }
+      .metric { font-size: 21px; fill: #405a72; }
+      .footer { font-size: 23px; font-weight: 600; }
+      .note { font-size: 17px; fill: #617589; }
+      .input-box { fill: #ffffff; stroke: #9bafc2; stroke-width: 1.5; }
+      .architecture { fill: #edf5fd; stroke: #3b7bb4; stroke-width: 2; }
+      .prototype { fill: #f3f5f7; stroke: #9bafc2; stroke-width: 1.5; }
+      .arrow { fill: none; stroke: #3b7bb4; stroke-width: 2; marker-end: url(#blue-arrow); }
+      .neutral-arrow { fill: none; stroke: #7b8fa3; stroke-width: 2; marker-end: url(#grey-arrow); }
+    </style>
+    <marker id="blue-arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 0 L 9 4.5 L 0 9 Z" fill="#3b7bb4"/>
+    </marker>
+    <marker id="grey-arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 0 L 9 4.5 L 0 9 Z" fill="#7b8fa3"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <text class="title" x="64" y="67">What are we researching?</text>
+  <text class="subtitle" x="64" y="108">A configurable architecture for building and evolving anti-fraud services</text>
+  <line x1="812" y1="154" x2="812" y2="753" stroke="#dce4ec" stroke-width="1.5"/>
+
+  <!-- Left: research contribution. -->
+  <text class="heading" x="64" y="181">This research: the architecture</text>
+  <text class="lead" x="64" y="217">Organisations supply their own detection components and policies.</text>
+
+  <g text-anchor="middle">
+    <rect class="input-box" x="64" y="254" width="160" height="50" rx="8"/>
+    <text class="input" x="144" y="285">Rules</text>
+    <rect class="input-box" x="240" y="254" width="160" height="50" rx="8"/>
+    <text class="input" x="320" y="285">Models</text>
+    <rect class="input-box" x="416" y="254" width="160" height="50" rx="8"/>
+    <text class="input" x="496" y="285">Scoring policy</text>
+    <rect class="input-box" x="592" y="254" width="176" height="50" rx="8"/>
+    <text class="input" x="680" y="285">Review outcomes</text>
+  </g>
+  <path class="arrow" d="M 144 304 V 342"/>
+  <path class="arrow" d="M 320 304 V 342"/>
+  <path class="arrow" d="M 496 304 V 342"/>
+  <path class="arrow" d="M 680 304 V 342"/>
+
+  <rect class="architecture" x="64" y="344" width="704" height="152" rx="12"/>
+  <g text-anchor="middle">
+    <text class="box-heading" x="416" y="384">Configurable anti-fraud architecture</text>
+    <text class="body" x="416" y="425">Configure detectors · Combine findings and scores</text>
+    <text class="body" x="416" y="462">Capture feedback · Support policy and model updates</text>
+  </g>
+  <path class="arrow" d="M 416 496 V 538"/>
+  <rect class="input-box" x="144" y="540" width="544" height="58" rx="8"/>
+  <text class="output" x="416" y="576" text-anchor="middle">An organisation’s anti-fraud service</text>
+
+  <!-- Right: prototypes provide evidence for evaluating the architecture. -->
+  <text class="heading" x="852" y="181">Our method: prototypes and evaluation</text>
+  <text class="lead" x="852" y="217">Build prototypes of successive architecture versions.</text>
+  <rect class="input-box" x="916" y="252" width="556" height="54" rx="8"/>
+  <text class="output" x="1194" y="286" text-anchor="middle">Architecture versions · V1 / V2 / V3</text>
+  <path class="neutral-arrow" d="M 1194 306 V 342"/>
+
+  <rect class="prototype" x="852" y="344" width="684" height="152" rx="12"/>
+  <g text-anchor="middle">
+    <text class="box-heading" x="1194" y="384">Implement and test working prototypes</text>
+    <text class="body" x="1194" y="425">Example rules, models and review outcomes</text>
+    <text class="body" x="1194" y="462">Controlled, comparable experiments</text>
+  </g>
+  <path class="neutral-arrow" d="M 1194 496 V 538"/>
+  <rect class="input-box" x="916" y="540" width="556" height="58" rx="8"/>
+  <text class="output" x="1194" y="576" text-anchor="middle">Evidence to refine the architecture</text>
+
+  <text class="metric-heading" x="852" y="660">Evaluate the architecture</text>
+  <text class="metric" x="852" y="699">Configuration effort · Integration effort</text>
+  <text class="metric" x="852" y="735">Latency · Throughput · Feedback support</text>
+
+  <line x1="64" y1="781" x2="1536" y2="781" stroke="#dce4ec" stroke-width="1.5"/>
+  <text class="footer" x="800" y="823" text-anchor="middle">Rules and models are replaceable test components in this research.</text>
+  <text class="note" x="800" y="861" text-anchor="middle">Target architecture: capabilities are introduced and evaluated across staged prototypes.</text>
+</svg>

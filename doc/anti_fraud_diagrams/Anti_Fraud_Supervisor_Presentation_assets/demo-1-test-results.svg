@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title description">
+  <title id="title">Demo 1: saved test results with annotated request examples</title>
+  <desc id="description">The saved local baseline has 10,000 measured requests against one million history rows at concurrency one. All return HTTP 200 and COMPLETED, with 7,211 ALLOW recommendations, 2,789 BLOCK recommendations, zero failed requests and zero timeouts. Three actual CSV rows illustrate the outputs: request 2 transfers EUR 509.99 from account 01506 to 01509 with no rule alerts and ALLOW; request 32 transfers EUR 1,445.37 from 09232 to 03530, triggers the single-transfer amount limit and receives BLOCK; request 1 transfers EUR 10.76 from 00973 to 00979, triggers the seven-day outgoing amount and count limits and receives BLOCK. Numbered annotations explain each example. These are policy recommendations on synthetic data.</desc>
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; fill: #173552; }
+      .title { font-size: 37px; font-weight: 700; }
+      .subtitle { font-size: 22px; fill: #526980; }
+      .stat { font-size: 37px; font-weight: 700; }
+      .stat-label { font-size: 20px; fill: #526980; }
+      .header { font-size: 20px; font-weight: 600; fill: #ffffff; }
+      .cell { font-size: 22px; }
+      .account { font-family: Consolas, 'Courier New', monospace; font-size: 21px; }
+      .allow { fill: #236c4b; font-weight: 700; }
+      .block { fill: #965516; font-weight: 700; }
+      .number { font-size: 20px; font-weight: 700; fill: #ffffff; }
+      .comment-title { font-size: 21px; font-weight: 700; }
+      .comment { font-size: 19px; fill: #405a72; }
+      .small { font-size: 18px; fill: #526980; }
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <text class="title" x="52" y="63">Demo 1 · Saved test results</text>
+  <text class="subtitle" x="52" y="105">10,000 measured requests · 1 million history rows · Local Docker · Concurrency 1</text>
+
+  <!-- Execution success and policy outcomes are different measurements. -->
+  <text class="stat" x="52" y="183">10,000 / 10,000</text>
+  <text class="stat-label" x="52" y="219">HTTP 200 · COMPLETED</text>
+  <text class="stat allow" x="518" y="183">7,211 ALLOW</text>
+  <text class="stat-label" x="518" y="219">72.11% of measured requests</text>
+  <text class="stat block" x="936" y="183">2,789 BLOCK</text>
+  <text class="stat-label" x="936" y="219">27.89% of measured requests</text>
+  <text class="stat" x="1390" y="183">0</text>
+  <text class="stat-label" x="1390" y="219">failures / timeouts</text>
+
+  <text x="52" y="280" font-size="24" font-weight="700">Actual request examples</text>
+  <text x="1204" y="280" font-size="24" font-weight="700">Comments</text>
+
+  <!-- Rows use exact amounts, identities, alerts and actions from the saved CSV. -->
+  <rect x="52" y="305" width="1098" height="54" fill="#173552"/>
+  <text class="header" x="111" y="339">Request</text>
+  <text class="header" x="239" y="339">From → To*</text>
+  <text class="header" x="501" y="339">Amount</text>
+  <text class="header" x="690" y="339">Rule alerts</text>
+  <text class="header" x="965" y="339">Recommendation</text>
+
+  <rect x="52" y="359" width="1098" height="96" fill="#eff8f3"/>
+  <rect x="52" y="455" width="1098" height="96" fill="#fff7ed"/>
+  <rect x="52" y="551" width="1098" height="112" fill="#fff7ed"/>
+  <path d="M 52 455 H 1150 M 52 551 H 1150 M 52 663 H 1150" fill="none" stroke="#dce4ec" stroke-width="1"/>
+
+  <g text-anchor="middle">
+    <circle cx="80" cy="407" r="17" fill="#2b7c57"/>
+    <text class="number" x="80" y="414">1</text>
+    <circle cx="80" cy="503" r="17" fill="#a46527"/>
+    <text class="number" x="80" y="510">2</text>
+    <circle cx="80" cy="607" r="17" fill="#a46527"/>
+    <text class="number" x="80" y="614">3</text>
+  </g>
+
+  <text class="cell" x="111" y="415">#2</text>
+  <text class="account" x="239" y="415">01506 → 01509</text>
+  <text class="cell" x="501" y="415">€509.99</text>
+  <text class="cell" x="690" y="415">None</text>
+  <text class="cell allow" x="982" y="415">ALLOW</text>
+
+  <text class="cell" x="111" y="511">#32</text>
+  <text class="account" x="239" y="511">09232 → 03530</text>
+  <text class="cell" x="501" y="511">€1,445.37</text>
+  <text class="cell" x="690" y="511">Single-transfer amount</text>
+  <text class="cell block" x="982" y="511">BLOCK</text>
+
+  <text class="cell" x="111" y="615">#1</text>
+  <text class="account" x="239" y="615">00973 → 00979</text>
+  <text class="cell" x="501" y="615">€10.76</text>
+  <text class="cell" x="690" y="597">7-day outgoing amount</text>
+  <text class="cell" x="690" y="630">7-day outgoing count</text>
+  <text class="cell block" x="982" y="615">BLOCK</text>
+
+  <!-- Numbered marks pair each table row with a short interpretation. -->
+  <g fill="none" stroke="#bccbd8" stroke-width="1.5">
+    <path d="M 1150 407 H 1187"/>
+    <path d="M 1150 503 H 1187"/>
+    <path d="M 1150 607 H 1187"/>
+  </g>
+  <text class="comment-title" x="1204" y="397">1 · No rule alerts</text>
+  <text class="comment" x="1204" y="428">Evaluation recommends ALLOW.</text>
+  <text class="comment-title" x="1204" y="487">2 · Amount exceeds the limit</text>
+  <text class="comment" x="1204" y="518">€1,445.37 &gt; €1,000 per transfer.</text>
+  <text class="comment-title" x="1204" y="583">3 · History matters</text>
+  <text class="comment" x="1204" y="613">Even €10.76 receives BLOCK</text>
+  <text class="comment" x="1204" y="643">when seven-day limits are exceeded.</text>
+
+  <text class="small" x="52" y="708">*Account numbers shortened. Examples are CSV requests #2, #32 and #1; amounts are in EUR.</text>
+  <text x="52" y="759" font-size="23" font-weight="600">ALLOW / BLOCK are policy recommendations; HTTP status describes API execution.</text>
+  <text class="small" x="52" y="797">Synthetic baseline results · Fraud-detection accuracy requires labelled evaluation data.</text>
+  <line x1="52" y1="826" x2="1548" y2="826" stroke="#dce4ec" stroke-width="1.5"/>
+  <text class="small" x="52" y="860">Source: target/performance-v1/results.csv and summary.json</text>
+  <text class="small" x="1548" y="860" text-anchor="end">Measured run: 26 Nov 2026 · 16:48–16:52 UTC</text>
+</svg>

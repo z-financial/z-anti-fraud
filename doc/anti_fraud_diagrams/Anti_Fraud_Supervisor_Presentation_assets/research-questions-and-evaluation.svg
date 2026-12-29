@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title description">
+  <title id="title">Research sub-questions, architectural experiments and evidence</title>
+  <desc id="description">Four research sub-questions are linked to experiments and evidence. RQ1 asks how architectural design can reduce end-to-end evaluation latency. Experiments compare evaluation paths with the same policies and workload, measuring latency percentiles and time spent in each component. RQ2 asks how easily users can introduce a chosen rule or model change. Experiments add a rule or connect a model and measure code and configuration effort, time to activation and service disruption. RQ3 asks: How can the architecture use reviewed case outcomes to help rules and models evolve? Experiments link reviewed outcomes to original evaluations and their rule and model versions, then use those outcomes to test proposed changes. People may guide changes. Evidence includes outcome linkage and traceability, feedback processing delay, and detection quality on separate test data. RQ2 concerns introducing a chosen change; RQ3 concerns using reviewed cases as evidence for future changes. RQ4 investigates how different detectors and data sources work together, including rules, machine-learning models, possible graph neural networks and supporting graph storage. Evidence includes latency, failure handling, output consistency and detection quality. Graph and GNN extensions are optional.</desc>
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; fill: #173552; }
+      .title { font-size: 38px; font-weight: 700; }
+      .subtitle { font-size: 23px; fill: #526980; }
+      .column { font-size: 22px; font-weight: 600; fill: #405a72; }
+      .heading { font-size: 24px; font-weight: 700; }
+      .question { font-size: 21px; fill: #405a72; }
+      .body { font-size: 21px; }
+      .small { font-size: 18px; fill: #526980; }
+      .number { font-size: 19px; font-weight: 700; fill: #ffffff; }
+      .arrow { stroke: #688ba9; stroke-width: 1.8; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 0 L 9 4.5 L 0 9 Z" fill="#688ba9"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <text class="title" x="52" y="63">Four sub-questions. Four architectural experiments.</text>
+  <text class="subtitle" x="52" y="106">RQ2: introduce a chosen change. RQ3: use reviewed cases to guide evolution.</text>
+
+  <text class="column" x="52" y="177">Research sub-question</text>
+  <text class="column" x="641" y="177">Architectural experiment</text>
+  <text class="column" x="1163" y="177">Evidence</text>
+
+  <!-- One flat row per research sub-question; arrows connect question to experiment to evidence. -->
+  <rect x="52" y="204" width="1496" height="132" rx="10" fill="#eef5fc"/>
+  <rect x="52" y="350" width="1496" height="132" rx="10" fill="#f5f7fa"/>
+  <rect x="52" y="496" width="1496" height="132" rx="10" fill="#eef5fc"/>
+  <rect x="52" y="642" width="1496" height="132" rx="10" fill="#f5f7fa"/>
+
+  <g text-anchor="middle">
+    <circle cx="91" cy="270" r="26" fill="#326c9f"/>
+    <text class="number" x="91" y="277">RQ1</text>
+    <circle cx="91" cy="416" r="26" fill="#326c9f"/>
+    <text class="number" x="91" y="423">RQ2</text>
+    <circle cx="91" cy="562" r="26" fill="#326c9f"/>
+    <text class="number" x="91" y="569">RQ3</text>
+    <circle cx="91" cy="708" r="26" fill="#326c9f"/>
+    <text class="number" x="91" y="715">RQ4</text>
+  </g>
+
+  <text class="heading" x="136" y="242">Evaluation latency</text>
+  <text class="question" x="136" y="281">How can the architecture reduce</text>
+  <text class="question" x="136" y="310">end-to-end evaluation latency?</text>
+  <line class="arrow" x1="568" y1="270" x2="614" y2="270"/>
+  <text class="heading" x="641" y="253">Compare evaluation paths</text>
+  <text class="body" x="641" y="292">Same policies and workload</text>
+  <line class="arrow" x1="1088" y1="270" x2="1134" y2="270"/>
+  <text class="body" x="1163" y="247">p50 / p95 / p99</text>
+  <text class="body" x="1163" y="282">Time by component</text>
+
+  <text class="heading" x="136" y="388">Efficient rule and model changes</text>
+  <text class="question" x="136" y="427">How easily can users change</text>
+  <text class="question" x="136" y="456">rules or integrate a model?</text>
+  <line class="arrow" x1="568" y1="416" x2="614" y2="416"/>
+  <text class="heading" x="641" y="399">Add a rule or connect a model</text>
+  <text class="body" x="641" y="438">Test changes to a running service</text>
+  <line class="arrow" x1="1088" y1="416" x2="1134" y2="416"/>
+  <text class="body" x="1163" y="385">Code / configuration effort</text>
+  <text class="body" x="1163" y="420">Time to activation</text>
+  <text class="body" x="1163" y="455">Service disruption</text>
+
+  <text class="heading" x="136" y="523">Evolution through feedback</text>
+  <text class="question" x="136" y="550">How can the architecture use</text>
+  <text class="question" x="136" y="576">reviewed case outcomes to help</text>
+  <text class="question" x="136" y="602">rules and models evolve?</text>
+  <line class="arrow" x1="568" y1="562" x2="614" y2="562"/>
+  <text class="heading" x="641" y="531">Link reviewed cases to decisions</text>
+  <text class="body" x="641" y="566">Use outcomes to test changes</text>
+  <text class="small" x="641" y="601">Trace rule and model versions</text>
+  <line class="arrow" x1="1088" y1="562" x2="1134" y2="562"/>
+  <text class="body" x="1163" y="531">Outcome linkage / traceability</text>
+  <text class="body" x="1163" y="566">Feedback processing delay</text>
+  <text class="body" x="1163" y="601">Quality on separate test data</text>
+
+  <text class="heading" x="136" y="680">Multiple strategies</text>
+  <text class="question" x="136" y="719">Can different detectors and</text>
+  <text class="question" x="136" y="748">data sources work together?</text>
+  <line class="arrow" x1="568" y1="708" x2="614" y2="708"/>
+  <text class="heading" x="641" y="684">Coordinate multiple detectors</text>
+  <text class="body" x="641" y="720">Rules · ML models · GNNs</text>
+  <text class="small" x="641" y="753">Graph storage where needed</text>
+  <line class="arrow" x1="1088" y1="708" x2="1134" y2="708"/>
+  <text class="body" x="1163" y="675">Latency · Failure handling</text>
+  <text class="body" x="1163" y="710">Output consistency</text>
+  <text class="body" x="1163" y="745">Detection quality</text>
+
+  <line x1="52" y1="811" x2="1548" y2="811" stroke="#dce4ec" stroke-width="1.5"/>
+  <text class="small" x="52" y="850">Rules and models are experimental components used to evaluate architectural decisions.</text>
+  <text class="small" x="1548" y="850" text-anchor="end">Graph / GNN extensions: optional</text>
+</svg>

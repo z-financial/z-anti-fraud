@@ -6,117 +6,187 @@ Zhiyuan Sun · MSc research project
 
 **How can a dedicated anti-fraud architecture support effective and efficient fraud detection in modern fintech transaction systems?**
 
-### What is anti-fraud?
+**Anti-fraud** · Rules, data analysis and human investigation help identify suspicious activity and reduce fraud losses.
 
-Anti-fraud systems help detect and prevent fraud by checking transactions for signs of risk before they go through. They can look at both the current transaction and the account’s recent activity.
+**Fraud and related crime** · Phishing · Account takeover · Money laundering.
 
-**Example** · An account has already sent **€4,800** in the past 24 hours. A new **€400** transfer would bring the total to **€5,200**. With a **€5,000** rolling 24-hour limit, Z-Anti-Fraud recommends blocking the transfer.
+![Potential money mule pattern: 21 senders pay Account A within 24 hours. When A tries to transfer money onward, the configured rule recommends BLOCK.](Anti_Fraud_Supervisor_Presentation_assets/money-mule-scenario.svg)
 
-## Page 2 · Research question and subquestions
+## Page 2 · Research scope and approach
 
-**How can a dedicated anti-fraud architecture support effective and efficient fraud detection in modern fintech transaction systems?**
+<!-- PDF layout: image-only; omit the section heading and page footer. -->
 
-- **RQ1 — Real-Time Detection:** How can an anti-fraud system provide effective fraud detection while maintaining low latency for synchronous transaction processing?
-- **RQ2 — Adaptability:** How can the system rapidly adapt to changing fraud patterns and detection requirements without tightly coupling fraud logic to core business services?
-- **RQ3 — Continuous Evolution:** How can asynchronous analysis and feedback mechanisms enable the anti-fraud system to continuously improve its detection capabilities?
-- **RQ4 — Multi-Strategy Detection:** How can rules, machine-learning models, and graph-based analysis be coordinated to detect different types of fraudulent behaviour?
+![Research scope and approach: organisations configure detection components; successive prototypes provide evidence to evaluate and refine the architecture.](Anti_Fraud_Supervisor_Presentation_assets/research-scope-architecture-vs-service-tuning.svg)
 
-## Page 3 · Overall architecture
+## Page 3 · Research sub-questions and evaluation
 
-![Target architecture. Synchronous evaluation returns a risk recommendation. Asynchronous processing updates risk data. Feedback from reviewed cases helps improve rules and models.](Anti_Fraud_Supervisor_Presentation_assets/target-architecture-overview.png)
+<!-- PDF layout: image-only; omit the section heading and page footer. -->
 
-- **Synchronous risk decision** uses the current event and recent activity to give the business service an immediate recommendation.
-- **Asynchronous data processing** updates features and relationships in the background.
-- **Feedback and learning** uses reviewed cases to improve rules and models for future decisions.
+![Four research sub-questions and experiments: reducing end-to-end evaluation latency; efficient introduction of chosen rule or model changes; using reviewed case outcomes to help rules and models evolve; and coordination of detectors and data sources, including potential GNNs and graph storage.](Anti_Fraud_Supervisor_Presentation_assets/research-questions-and-evaluation.svg)
 
-## Page 4 · Demo outcomes, timeline and status
+<!-- Presenter note: RQ2 asks how easily a chosen rule or model change can be introduced. RQ3 asks: How can the architecture use reviewed case outcomes to help rules and models evolve? Link outcomes to original evaluations and their rule/model versions, then use that evidence to test proposed changes. People may guide changes; automatic learning is not required. -->
 
-| Demo / version | Expected outcome | Target milestones | Status |
+## Page 4 · Overall architecture
+
+![Target architecture: real-time recommendations, background data updates, and feedback from reviewed cases.](Anti_Fraud_Supervisor_Presentation_assets/target-architecture-overview.png)
+
+- **Evaluate** · Give an immediate risk recommendation.
+- **Process events** · Update risk data in the background.
+- **Learn** · Use reviewed cases to improve detection.
+
+## Page 5 · Demo timeline and status
+
+| Version | Focus | Milestones | Status |
 | --- | --- | --- | --- |
-| **Demo 1 · V1** | Establish a synchronous transfer-risk baseline using ClickHouse and Java rules. | **26 Nov 2026** Demo 1 and baseline findings. | **MVP built.** Synthetic functional checks passed. Baseline measurements are pending. |
-| **Demo 2 · V2.0** | Make detection easier to change through configurable routing, features and rules. | **10 Dec 2026** V2 design. **25 Jan 2027** working prototype. | **In design.** |
-| **Demo 2 · V2.x** | Extend the prototype with asynchronous ingestion and a simple ML model. | **11 Feb 2027** Demo 2 and comparative findings. | **Planned.** |
-| **Demo 3 · V3** | Test a feedback cycle and compare rules alone with rules plus ML. Graph analysis is optional. | **25 Feb 2027** design. **20 Mar** minimum prototype. **1 Apr** final evaluation. | **Planned.** |
+| **V1** | Synchronous risk baseline | **26 Nov 2026** demo | **MVP built; baseline measured** |
+| **V2.0** | Configurable routing, features and rules | **10 Dec 2026** design · **25 Jan 2027** prototype | **In design** |
+| **V2.x** | Asynchronous ingestion and ML | **11 Feb 2027** demo | **Planned** |
+| **V3** | Feedback and rules + ML experiments | **25 Feb** design · **20 Mar** prototype · **1 Apr 2027** evaluation | **Planned** |
 
-The proposal sets milestones for Demo 2 as a whole. V2.x is the planned follow-on to V2.0. [Proposal timeline](Anti_Fraud_Research_Proposal.md#61-phases-and-dependencies)
+Graph analysis is optional. [Proposal timeline](Anti_Fraud_Research_Proposal.md#61-phases-and-dependencies)
 
-## Page 5 · Where Demo 1 fits
+## Page 6 · Where Demo 1 fits
 
-![Demo 1 scope](../diagrams/demo-1-scope-overview.png)
+![Demo 1 scope within the target architecture.](../diagrams/demo-1-scope-overview.png)
 
-Demo 1 establishes the synchronous evaluation path, using historical features and Java rules. The next page shows its implementation and the Decision Engine that produces the recommendation.
+**Demo 1 establishes synchronous evaluation using historical features and rules.**
 
-## Page 6 · Demo 1 architecture
+## Page 7 · Demo 1 architecture
 
-![V1 evaluation flow. An upstream script or client calls the Risk Evaluation API. The current transfer and features from ClickHouse feed the Rule Engine, and the Decision Engine returns a recommendation. The Data box shows test fixtures seeding ClickHouse.](Anti_Fraud_Supervisor_Presentation_assets/demo-1-v1-architecture-components.png)
+![Demo 1: the current transfer and ClickHouse history feed rule evaluation and a risk recommendation.](Anti_Fraud_Supervisor_Presentation_assets/demo-1-v1-architecture-components.png)
 
-- **Transfer Adapter and Coordinator** convert the API request into an internal transfer event and run the evaluation steps in order.
-- **Feature Service** queries historical activity in ClickHouse and calculates the features needed by the rules.
-- **Rule Engine** applies the Java rules to the current transfer and its history and reports which rules matched.
-- **Decision Engine** recommends `ALLOW` or `BLOCK` based on the rule results, or reports `UNAVAILABLE` when it cannot make a recommendation. The upstream service decides whether to execute the transfer.
+- **Adapter and Coordinator** · Prepare the event and run the evaluation.
+- **Feature Service** · Calculate risk features from account history.
+- **Rule Engine** · Check rules and report alerts.
+- **Decision Engine** · Recommend `ALLOW` or `BLOCK`; report `UNAVAILABLE` if needed.
 
-## Page 7 · Demo 1 data and results
+The business service makes the final decision.
 
-**200 / 200 synthetic test cases passed** · 140 `ALLOW` · 60 `BLOCK`.
+## Page 8 · Money mule example · Evaluation flow
 
-The test submits transfers to the risk API after loading their history into ClickHouse. The configured limits are **€5,000 over 24 hours**, **50 outgoing transactions over 24 hours**, and **€1,000 per transfer**.
+<!-- PDF layout: image-only; omit the section heading and page footer. -->
 
-| Sample case | Current transfer | 24h total | 24h count | Actual alert | Recommendation |
-| --- | ---: | ---: | ---: | --- | --- |
-| `amount-equal` | €500.00 | €5,000.00 | 6 | None | `ALLOW` |
-| `amount-above` | €500.01 | €5,000.01 | 6 | 24h amount | `BLOCK` |
-| `count-equal` | €10.00 | €500.00 | 50 | None | `ALLOW` |
-| `count-above` | €10.00 | €510.00 | 51 | 24h count | `BLOCK` |
-| `single-equal` | €1,000.00 | €1,000.00 | 1 | None | `ALLOW` |
-| `single-above` | €1,000.01 | €1,000.01 | 1 | Single-transfer amount | `BLOCK` |
+![Money mule example: the Feature Service counts 21 incoming senders, the Rule Engine matches the configured limit, and the Decision Engine returns a BLOCK recommendation.](Anti_Fraud_Supervisor_Presentation_assets/money-mule-detection-flow.svg)
 
-Amounts are converted from cents to euros. The 24-hour total and count include the current transfer.
+## Page 9 · Demo 1 test results
 
-**What the results show** · Reaching a limit is allowed. Exceeding it triggers the corresponding rule and a `BLOCK` recommendation. All six examples passed. Across the full run, the history totals, rule alerts and API responses matched their expected values. Latency under load and detection quality require separate evaluation. [Full test results](../../target/docker-v1-test/results.csv)
+<!-- PDF layout: image-only; omit the section heading and page footer. -->
 
-## Page 8 · Demo 1 code example
+![Saved test results: 10,000 completed evaluations, ALLOW and BLOCK totals, and three actual CSV requests with numbered comments explaining the matched rules and recommendations.](Anti_Fraud_Supervisor_Presentation_assets/demo-1-test-results.svg)
 
-**Example** · An account sent €4,800 over the past 24 hours. The current €400 transfer brings the projected total to €5,200, above the €5,000 limit.
+## Acknowledgements
 
-**Feature query excerpt** · The full query fixes the account scope, outgoing event type and time bounds, and excludes the current event.
+<!-- PDF position: after Page 9 and before Appendix A. -->
 
-```sql
-SELECT uniqExact(operation_id) AS transfer_out_count,
-       coalesce(sum(toInt128(amount)), toInt128(0)) AS transfer_out_amount
-FROM account_asset_movements FINAL
-```
+**Thank you for taking the time to review my work and share your feedback.**
 
-**Java rule excerpt** · Compare the history with the allowance left after the current transfer. This avoids adding amounts that could overflow.
+**Thank you to my supervisor, Dr Michael Russell.**
+
+**Special thanks to my friend Seina Arakaki for reviewing my presentation.**
+
+## Page 10 · Appendix A · Demo 1 rules and checks
+
+**Exceeding a limit triggers an alert and `BLOCK`. Equality is allowed.**
+
+| Rule | Limit |
+| --- | ---: |
+| Outgoing amount · 24h | €5,000 |
+| Outgoing operations · 24h | 50 |
+| Single-transfer amount | €1,000 |
+| Outgoing amount · 7 days | €20,000 |
+| Outgoing operations · 7 days | 200 |
+| Distinct outgoing targets · 24h | 20 |
+| Distinct incoming sources · 24h | 20 |
+
+**200 synthetic cases** · Boundaries, combined alerts, retries, counterparties and window expiry.
+
+**Expected:** 132 `ALLOW` · 68 `BLOCK`.
+
+**Window example** · Same €800 transfer: **€5,100 → `BLOCK`**, then **€4,900 → `ALLOW`** one minute later as older history expires. [Test guide](../../scripts/DEMO_1_TEST_GUIDE.md)
+
+## Page 11 · Appendix B · Demo 1 baseline measurements
+
+**1 million history rows · 500,000 transfers · 10,000 accounts · 8 days**
+
+| Sender group | Active senders | Historical transfers | Share |
+| --- | ---: | ---: | ---: |
+| Busy | 1,000 | 350,056 | 70.01% |
+| Regular | 3,000 | 124,839 | 24.97% |
+| Sparse | 5,899 | 25,105 | 5.02% |
+
+**Setup** · Local Docker · Fixed history · 500 warm-up + 10,000 measured requests · Concurrency 1.
+
+**Throughput:** 47.54 requests/s.
+
+**Client latency:** p50 **20.24 ms** · p95 **24.14 ms** · p99 **31.72 ms**.
+
+**Results:** 10,000 HTTP 200 · 7,211 `ALLOW` · 2,789 `BLOCK` · Zero failed requests or timeouts.
+
+[CSV](../../target/performance-v1/results.csv) · [Summary](../../target/performance-v1/summary.json) · [Test instructions](../../scripts/PERFORMANCE_TEST_GUIDE.md)
+
+## Page 12 · Appendix C · Grafana dashboard
+
+![Grafana dashboard showing throughput, server latency percentiles and API outcomes.](Anti_Fraud_Supervisor_Presentation_assets/grafana-performance-2026-11-26.jpg)
+
+**Grafana:** rolling server metrics. **Previous page:** client measurements.
+
+Local sequential baseline; higher concurrency remains to be tested.
+
+[Open dashboard time range](http://localhost:3000/d/risk-api-performance/risk-api-performance?from=2026-11-26T16:48:25.375Z&to=2026-11-26T16:53:35.628Z&timezone=browser&refresh=5s)
+
+## Page 13 · Appendix D · Rule code example
+
+**€4,800 history + €400 current transfer = €5,200 → `BLOCK`**
+
+The rule compares history with the allowance remaining after the current transfer:
 
 ```java
-long remainingAllowance = transferOutAmount24hLimit - transfer.amount();
-if (history > remainingAllowance) {
-    return new RuleOutcome(TRANSFER_OUT_LIMIT_RULE, RuleOutcomeStatus.MATCHED,
-            "TRANSFER_OUT_AMOUNT_24H_LIMIT_EXCEEDED");
-}
+return outcome(ruleId, history > limit - increment, violationCode);
 ```
 
-[V1 feature query](../../src/main/java/com/example/zantifraud/feature/persistence/clickhouse/AccountAssetMovementRepository.java) · [V1 Rule Engine](../../src/main/java/com/example/zantifraud/evaluation/rule/RuleEngine.java)
+**480,000 > 500,000 − 40,000** · Amounts in cents; subtraction avoids overflow.
 
-## Page 9 · Additional information · V2.0 design
+[Feature query](../../src/main/java/com/example/zantifraud/feature/persistence/clickhouse/AccountAssetMovementRepository.java) · [Rule Engine](../../src/main/java/com/example/zantifraud/evaluation/rule/RuleEngine.java)
 
-![Planned V2.0 design. Active config drives routing, feature queries and the Drools rules. A separate sync API writes activity history to ClickHouse.](Anti_Fraud_Supervisor_Presentation_assets/demo-2-v2.0-architecture.png)
+## Page 14 · Appendix E · V2.0 design
 
-- **Evaluate** · The Router selects rules by event type. The Feature Service queries the required history. Drools evaluates the current event and the features.
-- **Sync events** · A separate API writes activity history directly to ClickHouse.
-- **Apply config** · The plan is to check for changes periodically, validate them, save them in MySQL and activate them for new requests. Each evaluation uses one config snapshot.
+![Planned V2.0 architecture: configurable evaluation and a separate event sync API.](Anti_Fraud_Supervisor_Presentation_assets/demo-2-v2.0-architecture.png)
 
-## Page 10 · Additional information · How config drives an evaluation
+- **Evaluate** · Select rules, retrieve features, assess risk.
+- **Sync** · Write activity history to ClickHouse.
+- **Update** · Validate and activate configuration while running.
 
-Eight outgoing transfers were submitted in ten minutes. A ninth arrives. The proposed policy flags the burst when the projected count reaches nine.
+## Page 15 · Appendix F · A configurable policy
 
-![Simplified ten-minute burst policy. Routing config selects the transfer-burst rule for transfers. Feature config counts distinct outgoing transactions. Rule config supplies a limit of nine, and Drools checks the history count plus the current transfer.](Anti_Fraud_Supervisor_Presentation_assets/demo-2-v2.0-config-examples.png)
+**Eight transfers in ten minutes. A ninth arrives → flag the burst.**
 
-## Page 11 · Additional information · Compare V1 and V2.0
+![Routing, feature and rule configuration for the proposed ten-minute burst policy.](Anti_Fraud_Supervisor_Presentation_assets/demo-2-v2.0-config-examples.png)
 
-| | Demo 1 · V1 | Demo 2 · V2.0 design |
+## Page 16 · Appendix G · V1 versus V2.0
+
+| | V1 | Planned V2.0 |
 | --- | --- | --- |
-| **Add the ten-minute burst policy** | Add a ClickHouse query and Java rule, merge the change, release and deploy. | Update the route and feature config and add the Drools rule. The running service loads the validated update. |
-| **Evaluate a transfer** | Query ClickHouse synchronously and apply the rules defined in Java. | Query ClickHouse synchronously for the selected features and apply the selected Drools rules. |
+| **Features** | Queries defined in Java | Configurable measurements |
+| **Rules** | Conditions defined in Java | Drools rules and parameters |
+| **Add the burst policy** | Change code, build, deploy | Update definitions, validate, activate |
 
-**What we will measure** · Compare decision agreement, latency and throughput with the same rules and inputs. Then measure how long the burst policy takes to activate in each version and whether it interrupts evaluations.
+**Evaluate:** same-policy agreement · latency · throughput · policy activation time.
+
+<!-- Presenter note: V2.0 here follows the source presentation's live-update direction.
+The consolidated technical draft still specifies restart-based loading; align it before implementation.
+See Anti_Fraud_Supervisor_Presentation_V2_0.md for design references.
+-->
+
+## Page 17 · Appendix H · References
+
+1. Diao, Y. and Geracioti, I. (2017). [Mastermind: Using Uber Engineering to Combat Fraud in Real Time](https://www.uber.com/us/en/blog/mastermind/). Uber Engineering.
+
+2. Li, M., Allan, G. and Kansal, V. (2019). [Griffin, an Anti-fraud Risk Rule Engine Making Billions of Predictions Daily](https://engineering.grab.com/griffin). Grab Engineering.
+
+3. IBM. [AML-Data / AMLworld](https://github.com/IBM/AML-Data). Synthetic financial transaction dataset.
+
+4. IEEE-CIS / Vesta (2019). [IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection/data). Kaggle dataset.
+
+5. [Reproducible Machine Learning for Credit Card Fraud Detection - Practical Handbook](https://fraud-detection-handbook.github.io/fraud-detection-handbook/Foreword.html). Foreword.
+
+6. Fathony, R., Ng, J. and Chen, J. (2023). [Interaction-Focused Anomaly Detection on Bipartite Node-and-Edge-Attributed Graphs](https://engineering.grab.com/files/Interaction-Focused%20Anomaly%20Detection%20on%20Bipartite%20Node-and-Edge-Attributed%20Graphs.pdf). IJCNN, pp. 1-10.

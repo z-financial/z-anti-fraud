@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title description">
+  <title id="title">Demo 1: detecting a potential money mule pattern</title>
+  <desc id="description">Account A received money from 21 distinct senders during the previous 24 hours. Its history is stored in ClickHouse. When A requests an outgoing transfer to B, the Feature Service calculates 21 distinct incoming source accounts for A. The Rule Engine compares 21 with the configured limit of 20 and returns MATCHED. The Decision Engine recommends BLOCK. The API returns HTTP 200, status COMPLETED, recommendedAction BLOCK and the rule alert. This is a warning sign requiring investigation; the business service decides whether to execute the outgoing transfer.</desc>
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; fill: #173552; }
+      .title { font-size: 36px; font-weight: 700; }
+      .subtitle { font-size: 22px; fill: #526980; }
+      .section { font-size: 23px; font-weight: 600; }
+      .heading { font-size: 26px; font-weight: 700; }
+      .body { font-size: 21px; }
+      .small { font-size: 18px; fill: #526980; }
+      .value { font-size: 31px; font-weight: 700; }
+      .node { fill: #ffffff; stroke: #9bafc2; stroke-width: 1.6; }
+      .component { fill: #edf5fd; stroke: #3b7bb4; stroke-width: 1.8; }
+      .line { fill: none; stroke: #3b7bb4; stroke-width: 2; }
+      .arrow { fill: none; stroke: #3b7bb4; stroke-width: 2; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#3b7bb4"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <text class="title" x="52" y="61">Demo 1: detecting a potential money mule pattern</text>
+  <text class="subtitle" x="52" y="103">Evaluate Account A’s outgoing transfer using its incoming history.</text>
+
+  <!-- Historical activity has already been recorded before this evaluation. -->
+  <rect x="52" y="145" width="920" height="278" rx="14" fill="#f1f6fc"/>
+  <text class="section" x="80" y="184">Previous 24 hours · 21 different senders</text>
+  <g text-anchor="middle">
+    <rect class="node" x="80" y="208" width="170" height="46" rx="8"/>
+    <text class="body" x="165" y="238">Sender 1</text>
+    <rect class="node" x="80" y="268" width="170" height="46" rx="8"/>
+    <text class="body" x="165" y="298">Sender 2</text>
+    <text class="body" x="165" y="341">⋮</text>
+    <rect class="node" x="80" y="354" width="170" height="46" rx="8"/>
+    <text class="body" x="165" y="384">Sender 21</text>
+  </g>
+  <path class="line" d="M 250 231 H 305 M 250 291 H 305 M 250 377 H 305 M 305 231 V 377"/>
+  <path class="arrow" d="M 305 301 H 428"/>
+  <rect x="430" y="258" width="195" height="86" rx="10" fill="#e2eefb" stroke="#3b7bb4" stroke-width="1.8"/>
+  <text class="heading" x="527" y="294" text-anchor="middle">Account A</text>
+  <text class="small" x="527" y="325" text-anchor="middle">receives funds</text>
+  <path class="arrow" d="M 625 301 H 748"/>
+  <text class="small" x="686" y="285" text-anchor="middle">recorded</text>
+  <rect class="node" x="750" y="258" width="192" height="86" rx="10"/>
+  <text class="heading" x="846" y="294" text-anchor="middle">ClickHouse</text>
+  <text class="small" x="846" y="325" text-anchor="middle">account history</text>
+
+  <!-- Current-event facts are supplied directly to rule evaluation. -->
+  <rect class="node" x="1030" y="189" width="518" height="155" rx="12"/>
+  <text class="section" x="1056" y="226">Current request</text>
+  <text class="heading" x="1056" y="272">Account A → Account B</text>
+  <text class="body" x="1056" y="309">Evaluate an outgoing transfer</text>
+
+  <path class="arrow" d="M 846 344 V 451 H 222 V 538"/>
+  <text class="small" x="352" y="439">History for Account A</text>
+  <path class="arrow" d="M 1289 344 V 494 H 614 V 538"/>
+  <text class="small" x="973" y="481">Current transfer</text>
+
+  <!-- Feature, rule, decision and response are separate stages. -->
+  <rect class="component" x="52" y="540" width="340" height="164" rx="12"/>
+  <text class="heading" x="222" y="578" text-anchor="middle">Feature Service</text>
+  <text class="body" x="222" y="616" text-anchor="middle">Distinct incoming senders</text>
+  <text class="small" x="222" y="646" text-anchor="middle">Account A · last 24 hours</text>
+  <text class="value" x="222" y="685" text-anchor="middle">21</text>
+
+  <path class="arrow" d="M 392 622 H 442"/>
+  <rect class="component" x="444" y="540" width="340" height="164" rx="12"/>
+  <text class="heading" x="614" y="578" text-anchor="middle">Rule Engine</text>
+  <text class="body" x="614" y="616" text-anchor="middle">Incoming-source limit</text>
+  <text class="value" x="614" y="655" text-anchor="middle">21 &gt; 20</text>
+  <text class="body" x="614" y="685" text-anchor="middle" font-weight="700">MATCHED</text>
+
+  <path class="arrow" d="M 784 622 H 834"/>
+  <rect class="component" x="836" y="540" width="310" height="164" rx="12"/>
+  <text class="heading" x="991" y="578" text-anchor="middle">Decision Engine</text>
+  <text class="body" x="991" y="622" text-anchor="middle">A rule matched</text>
+  <text class="section" x="991" y="667" text-anchor="middle">Recommend BLOCK</text>
+
+  <path class="arrow" d="M 1146 622 H 1196"/>
+  <rect x="1198" y="540" width="350" height="164" rx="12" fill="#fff1e6" stroke="#c78442" stroke-width="1.8"/>
+  <text class="heading" x="1373" y="578" text-anchor="middle">API response</text>
+  <text class="small" x="1373" y="611" text-anchor="middle">HTTP 200 · COMPLETED</text>
+  <text class="value" x="1373" y="653" text-anchor="middle">BLOCK</text>
+  <text class="small" x="1373" y="685" text-anchor="middle">+ matched-rule reason</text>
+
+  <text class="section" x="800" y="763" text-anchor="middle">Example policy: alert when an account has more than 20 incoming senders in 24 hours.</text>
+  <line x1="52" y1="800" x2="1548" y2="800" stroke="#dce4ec" stroke-width="1.5"/>
+  <text class="small" x="52" y="843">Potential money mule activity · Review required · The business service makes the final decision</text>
+  <a href="https://www.fbi.gov/how-we-can-help-you/common-frauds-and-scams/money-mules">
+    <text x="1548" y="843" text-anchor="end" font-size="17" fill="#2467a3">Source: FBI · Money mules</text>
+  </a>
+</svg>

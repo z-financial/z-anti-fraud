@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="650" viewBox="0 0 1600 650" role="img" aria-labelledby="title description">
+  <title id="title">Example: a potential money mule account</title>
+  <desc id="description">During the previous 24 hours, Account A receives money from 21 different sender accounts. It then requests an outgoing transfer to Account B. The example rule permits at most 20 distinct incoming source accounts, so risk evaluation recommends BLOCK for the outgoing transfer. The recipient has not received that transfer. This is a potential money mule warning sign that requires investigation; the business service makes the final decision.</desc>
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; fill: #173552; }
+      .title { font-size: 38px; font-weight: 700; }
+      .subtitle { font-size: 23px; fill: #526980; }
+      .section { font-size: 22px; font-weight: 600; }
+      .label { font-size: 23px; font-weight: 600; }
+      .account { font-size: 28px; font-weight: 700; }
+      .body { font-size: 21px; }
+      .small { font-size: 18px; fill: #526980; }
+      .node { fill: #ffffff; stroke: #9bafc2; stroke-width: 1.6; }
+      .history-line { fill: none; stroke: #3b7bb4; stroke-width: 2.2; }
+      .arrow { fill: none; stroke: #3b7bb4; stroke-width: 2.2; marker-end: url(#blue-arrow); }
+      .pending { fill: none; stroke: #8b9cac; stroke-width: 2; stroke-dasharray: 7 6; marker-end: url(#grey-arrow); }
+    </style>
+    <marker id="blue-arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#3b7bb4"/>
+    </marker>
+    <marker id="grey-arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#8b9cac"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="650" fill="#ffffff"/>
+  <text class="title" x="52" y="62">Example: a potential money mule account</text>
+  <text class="subtitle" x="52" y="103">Many senders → one account → attempted onward transfer</text>
+
+  <!-- History is already available when the outgoing transfer is evaluated. -->
+  <rect x="52" y="150" width="744" height="384" rx="14" fill="#f1f6fc"/>
+  <text class="section" x="80" y="188">Historical incoming transfers · last 24 hours</text>
+  <text class="body" x="80" y="222">21 different senders</text>
+
+  <g text-anchor="middle">
+    <rect class="node" x="80" y="250" width="210" height="56" rx="8"/>
+    <text class="label" x="185" y="286">Sender 1</text>
+    <rect class="node" x="80" y="328" width="210" height="56" rx="8"/>
+    <text class="label" x="185" y="364">Sender 2</text>
+    <text x="185" y="421" font-size="30" fill="#526980">⋮</text>
+    <rect class="node" x="80" y="440" width="210" height="56" rx="8"/>
+    <text class="label" x="185" y="476">Sender 21</text>
+  </g>
+
+  <path class="history-line" d="M 290 278 H 405 M 290 356 H 405 M 290 468 H 405 M 405 278 V 468"/>
+  <path class="arrow" d="M 405 372 H 544"/>
+  <rect x="546" y="316" width="220" height="112" rx="12" fill="#e2eefb" stroke="#3b7bb4" stroke-width="2"/>
+  <text class="account" x="656" y="361" text-anchor="middle">Account A</text>
+  <text class="body" x="656" y="397" text-anchor="middle">receives funds</text>
+
+  <!-- The current event is A's outgoing attempt, rather than the 21st receipt. -->
+  <text class="section" x="858" y="188">Configured example rule</text>
+  <text class="body" x="858" y="222">Maximum 20 incoming senders in 24h</text>
+  <text class="small" x="812" y="285" text-anchor="middle">Now</text>
+  <path class="arrow" d="M 766 372 H 856"/>
+  <rect x="858" y="316" width="304" height="112" rx="12" fill="#edf5fd" stroke="#3b7bb4" stroke-width="2"/>
+  <text class="account" x="1010" y="361" text-anchor="middle">Risk evaluation</text>
+  <text class="body" x="1010" y="397" text-anchor="middle">Outgoing transfer A → B</text>
+
+  <path class="pending" d="M 1162 372 H 1288"/>
+  <text class="small" x="1225" y="295" text-anchor="middle">Pending</text>
+  <text class="small" x="1225" y="319" text-anchor="middle">decision</text>
+  <rect class="node" x="1290" y="316" width="258" height="112" rx="12"/>
+  <text class="account" x="1419" y="361" text-anchor="middle">Account B</text>
+  <text class="body" x="1419" y="397" text-anchor="middle">planned recipient</text>
+
+  <path class="arrow" d="M 1010 428 V 463"/>
+  <rect x="858" y="465" width="304" height="91" rx="10" fill="#fff1e6" stroke="#c78442" stroke-width="1.7"/>
+  <text x="1010" y="502" text-anchor="middle" font-size="26" font-weight="700" fill="#85531e">Recommend BLOCK</text>
+  <text class="body" x="1010" y="534" text-anchor="middle">21 sources &gt; limit of 20</text>
+
+  <line x1="52" y1="589" x2="1548" y2="589" stroke="#dce4ec" stroke-width="1.5"/>
+  <text class="small" x="52" y="623">Warning sign requiring investigation · The business service makes the final decision</text>
+  <a href="https://www.fbi.gov/how-we-can-help-you/common-frauds-and-scams/money-mules">
+    <text x="1548" y="623" text-anchor="end" font-size="17" fill="#2467a3">Source: FBI · Money mules</text>
+  </a>
+</svg>

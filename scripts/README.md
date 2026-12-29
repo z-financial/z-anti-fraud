@@ -3,6 +3,9 @@
 For running the 200-case test against the local API and reading its CSV, see the
 [Demo 1 test guide](DEMO_1_TEST_GUIDE.md).
 
+For loading one million history rows and running 10,000 API requests, see the
+[performance test guide](PERFORMANCE_TEST_GUIDE.md).
+
 Run from the repository root with Python 3.10 or newer. No packages, running app,
 or database are needed to generate the files:
 
