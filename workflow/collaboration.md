@@ -1,0 +1,26 @@
+# From discussion to an agreed design
+
+[Workflow home](README.md) · [Handoff](templates/handoff.md) · [Decision](templates/decision.md)
+
+## Roles
+
+The owner decides scope and contested trade-offs. The design reviewer challenges assumptions and compares alternatives using the documentation. The engineer maintains the published design, checks actual behavior and records verification limits. One person can fulfill multiple roles.
+
+## Capture a discussion
+
+1. State the question and version. Check the owning page, effective decisions and rejected alternatives. Reuse the thread of an existing issue when the scope matches.
+2. Preserve only necessary evidence privately. Record date, speaker, location, scope and completeness. Distinguish full text, excerpt, summary and unavailable material. Do not reconstruct quotations. If the project uses source numbers, check existing and reserved numbers before assigning one. Mark uncertain references pending.
+3. Separate the owner’s explicit decision from suggestions and unresolved alternatives. Record a consequential choice with a [decision record](templates/decision.md). Retain objections, constraints and the exact scope replaced.
+4. Update the product rule, technical design, contract, implementation index and verification plan wherever the outcome changes them. Refresh affected abstracts and current work. A discussion that changes the design is fully archived once the current pages reflect its outcome.
+5. Return the change set, evidence, untested paths and outstanding questions. Record review findings separately from acceptance of the underlying decision. Follow the actual permissions for implementation and publication.
+
+## Resolve disagreements
+
+| Question | Authority and escalation |
+| --- | --- |
+| What did the participants say? | Verify the original discussion privately. Mark inaccessible or partial material. |
+| What should the system do? | Read the current specification and effective decisions. Present conflicting evidence and consequences to the owner. |
+| What actually runs? | Ask the engineer for the relevant code, configuration and observed behavior at a named revision. |
+| What effect was measured? | Use a reproducible result with its workload, environment and limitations. |
+
+Use separate fields for **decision** (open, proposed, confirmed, deferred, rejected, superseded), **implementation** (planned, partial, implemented) and **evidence** (untested, tested, validated under stated conditions, needs revision). A confirmed design can still be unimplemented. Record the affected version and replacement when a choice changes.

@@ -1,0 +1,13 @@
+# Reusable engineering documentation workflow
+
+This directory contains a reusable process for turning discussions into product specifications, technical designs and decision records. To adopt it in another repository, copy the folder and start with the setup guide.
+
+**Version 1.2** · Markdown and Git · Python 3.10+ for generated abstracts
+
+| Task | Guide |
+| --- | --- |
+| Adopt the workflow | [Project setup](setup.md) · [Migration](migration.md) · [Worked example](examples/inventory-reservation.md) |
+| Write a topic | [Standard](standard.md) · [Product](templates/product.md) · [Technical design](templates/technical-design.md) |
+| Resolve a question | [Collaboration](collaboration.md) · [Handoff](templates/handoff.md) · [Decision](templates/decision.md) |
+| Locate code and evidence | [Implementation index](templates/implementation-index.md) · [Verification](templates/verification.md) |
+| Maintain and publish | [Review](review.md) · [Version history](CHANGELOG.md) |

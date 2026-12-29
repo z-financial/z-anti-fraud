@@ -102,7 +102,7 @@ The business service makes the final decision.
 
 **Expected:** 132 `ALLOW` · 68 `BLOCK`.
 
-**Window example** · Same €800 transfer: **€5,100 → `BLOCK`**, then **€4,900 → `ALLOW`** one minute later as older history expires. [Test guide](../../scripts/DEMO_1_TEST_GUIDE.md)
+**Window example** · Same €800 transfer: **€5,100 → `BLOCK`**, then **€4,900 → `ALLOW`** one minute later as older history expires. [Test guide](../../../../scripts/DEMO_1_TEST_GUIDE.md)
 
 ## Page 11 · Appendix B · Demo 1 baseline measurements
 
@@ -122,7 +122,7 @@ The business service makes the final decision.
 
 **Results:** 10,000 HTTP 200 · 7,211 `ALLOW` · 2,789 `BLOCK` · Zero failed requests or timeouts.
 
-[CSV](../../target/performance-v1/results.csv) · [Summary](../../target/performance-v1/summary.json) · [Test instructions](../../scripts/PERFORMANCE_TEST_GUIDE.md)
+[CSV (local)](../../../research/README.md#local-evidence) · [Summary (local)](../../../research/README.md#local-evidence) · [Test instructions](../../../../scripts/PERFORMANCE_TEST_GUIDE.md)
 
 ## Page 12 · Appendix C · Grafana dashboard
 
@@ -146,7 +146,7 @@ return outcome(ruleId, history > limit - increment, violationCode);
 
 **480,000 > 500,000 − 40,000** · Amounts in cents; subtraction avoids overflow.
 
-[Feature query](../../src/main/java/com/example/zantifraud/feature/persistence/clickhouse/AccountAssetMovementRepository.java) · [Rule Engine](../../src/main/java/com/example/zantifraud/evaluation/rule/RuleEngine.java)
+[Feature query](../../../../src/main/java/com/example/zantifraud/feature/persistence/clickhouse/AccountAssetMovementRepository.java) · [Rule Engine](../../../../src/main/java/com/example/zantifraud/evaluation/rule/RuleEngine.java)
 
 ## Page 14 · Appendix E · V2.0 design
 

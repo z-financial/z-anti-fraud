@@ -1,0 +1,15 @@
+# Workflow changes
+
+## 1.2
+
+Distinguish the project overview and quick start from directory introductions and indexes. Add a separate index only when the list becomes difficult to scan. Existing topic files and abstract generation stay unchanged.
+
+## 1.1
+
+Reserve READMEs for navigation. Move any marked topics in READMEs to named pages before regenerating. The generator now skips READMEs and writes `abstracts/topics.md`. Update links and replace the old generated README with a link to the collection. Setup now covers local roles and release review.
+
+## 1.0
+
+Initial reusable edition. Covers layered topic abstracts, product and technical writing, selective implementation links, discussion handoff, evidence review and migration from an existing documentation tree.
+
+For later revisions, record the change, affected templates and any action required in adopting repositories. Keep project milestones in the adopting project’s own status file.

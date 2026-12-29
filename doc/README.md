@@ -1,0 +1,17 @@
+# Documentation map
+
+This directory explains how Z-Anti-Fraud evaluates transfers and why the design works as it does. Start with the abstracts for a quick review. Use the topic pages below to check a rule, follow a request or compare the current implementation with a proposal.
+
+[Topic abstracts](abstracts/topics.md) · [Current work](../CURRENT.md) · [Participants](planning/roles.md) · [Workflow](../workflow/README.md)
+
+| Area | Start here |
+| --- | --- |
+| [Product](product/README.md) | [Transfer outcomes and acceptance cases](product/transfer-risk.md) |
+| [Domain](domain/README.md) | [Transfer identity, units and time windows](domain/transfers.md) |
+| [Technical design](technical-design/README.md) | [V1 evaluation](technical-design/v1.md) · [V2 proposal](technical-design/v2.md) |
+| API and setup | [V1 HTTP contract](risk-api-v1.md) · [Local development](local-development.md) |
+| [Decisions](decisions/README.md) | [Enforcement](decisions/transfer-evaluation.md) · [Open choices](decisions/transfer-evaluation.md#open-choices) |
+| [Implementation index](implementation-index/README.md) | [V1 Java classes and tests](implementation-index/v1.md) |
+| [Research](research/README.md) | [Demo 1 and the evaluation plan](research/evaluation.md) |
+| [Planning](planning/README.md) | [Migration queue](planning/migration.md) · [Release review](planning/release.md) |
+| [Archive](archive/README.md) | [Inventory](archive/inventory.tsv) · [Recovery](archive/recovery.md) |

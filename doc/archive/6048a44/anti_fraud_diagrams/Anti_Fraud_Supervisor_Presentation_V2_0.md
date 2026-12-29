@@ -122,5 +122,5 @@ ML and feedback experiments follow in later stages; graph analysis is optional.
 - Sync submitted events, including blocked attempts. Preserve event identity and payload on retry. Wait for a prior event's sync acknowledgement when evaluation depends on it.
 - Compare equivalent history, requests, concurrency and warm-up. The baseline uses fixed seeded history; API evaluations do not currently persist requests. Detection quality needs labelled data.
 - Configuration uses an in-memory snapshot during evaluation. MySQL stores configuration; ClickHouse stores activity.
-- [Test instructions](../../scripts/PERFORMANCE_TEST_GUIDE.md).
+- [Test instructions](../../../../scripts/PERFORMANCE_TEST_GUIDE.md).
 -->

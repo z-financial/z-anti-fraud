@@ -73,7 +73,7 @@ A public fraud dataset, such as IEEE-CIS Fraud Detection (IEEE Computational Int
 
 The overall research process is illustrated below:
 
-![Research process: initial research, iterative prototype development and evaluation, and final comparison](anti_fraud_diagrams/research_process_selected.png)
+[Research process figure missing from the original checkout](../README.md#known-gaps)
 
 *Figure 1. Research process, including the iterative feedback loop and final evaluation.*
 

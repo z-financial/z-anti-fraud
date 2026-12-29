@@ -91,4 +91,4 @@ python scripts/generate_v1_test_data.py
 ```
 
 The offline generator writes to `target/synthetic-v1`. See the
-[fixtures README](README.md) for the file formats and manual loading instructions.
+[fixtures guide](V1_FIXTURES.md) for the file formats and manual loading instructions.
