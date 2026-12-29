@@ -13,4 +13,4 @@ Start with [current work](CURRENT.md) and [participants and responsibilities](do
 
 Use the [handoff template](workflow/templates/handoff.md). Identify the affected topic, what Julian confirmed, what remains disputed and how to verify it. Send private discussion references separately. After Reed updates the docs, check that a reader could recover the answer without the handoff. State which revision was visible to you.
 
-**First review** — Compare the two [V2 activation proposals](doc/technical-design/v2.md). Could the adaptability experiment be answered with restart-based loading alone?
+**Next review** — Can the proposed feature definitions reproduce the [counterparty cases](doc/technical-design/v2.md#counterparty-compatibility)? Would the [burst policy](doc/research/evaluation.md#measuring-policy-changes) isolate the cost of changing a rule from the cost of activating it?

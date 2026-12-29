@@ -28,9 +28,10 @@ types are no longer accepted.
 Multiple adapters claiming the same type/source key fail application startup.
 This source registration is routing configuration, not caller authentication.
 
-`ClickHouseFeatureService.queryFeatures` reads the 24-hour outgoing transfer count
-and amount from ClickHouse for the OUT leg's account. `persistEvents` is a
-placeholder.
+`ClickHouseFeatureService.queryFeatures` reads six history features for the
+sender from ClickHouse. These cover outgoing amounts and operation counts over
+24 hours and seven days, plus distinct recipients and incoming sources over
+24 hours. `persistEvents` is a placeholder.
 
 Authentication/source authorization, durable idempotency, received-time stamping,
 and persistence remain unimplemented.
@@ -224,7 +225,10 @@ rule evaluation is also `UNAVAILABLE`, with reason `NO_APPLICABLE_RULES`.
 When all applicable rules run and none match, the result is `COMPLETED`
 with `ALLOW`.
 
-Example HTTP 503 response when transfer history is unavailable.
+For the [example request](#example-request) with default limits, a failed history
+query returns HTTP 503 with six reasons, one per history-dependent rule. The
+single-transfer check still runs. If the amount exceeds its limit, the response
+is HTTP 200 with `BLOCK` and the matching reason instead.
 
 ```json
 {
@@ -234,11 +238,38 @@ Example HTTP 503 response when transfer history is unavailable.
   "operationId": "transfer-001",
   "status": "UNAVAILABLE",
   "recommendedAction": null,
-  "reasons": [{
-    "code": "TRANSFER_OUT_HISTORY_UNAVAILABLE",
-    "message": "A required risk rule could not be evaluated.",
-    "ruleId": "transfer-out-amount-24h-limit"
-  }],
+  "reasons": [
+    {
+      "code": "TRANSFER_OUT_HISTORY_UNAVAILABLE",
+      "message": "A required risk rule could not be evaluated.",
+      "ruleId": "transfer-out-amount-24h-limit"
+    },
+    {
+      "code": "TRANSFER_OUT_COUNT_HISTORY_UNAVAILABLE",
+      "message": "A required risk rule could not be evaluated.",
+      "ruleId": "transfer-out-count-24h-limit"
+    },
+    {
+      "code": "TRANSFER_OUT_AMOUNT_7D_HISTORY_UNAVAILABLE",
+      "message": "A required risk rule could not be evaluated.",
+      "ruleId": "transfer-out-amount-7d-limit"
+    },
+    {
+      "code": "TRANSFER_OUT_COUNT_7D_HISTORY_UNAVAILABLE",
+      "message": "A required risk rule could not be evaluated.",
+      "ruleId": "transfer-out-count-7d-limit"
+    },
+    {
+      "code": "TRANSFER_OUT_TARGET_HISTORY_UNAVAILABLE",
+      "message": "A required risk rule could not be evaluated.",
+      "ruleId": "transfer-out-target-count-24h-limit"
+    },
+    {
+      "code": "TRANSFER_IN_SOURCE_HISTORY_UNAVAILABLE",
+      "message": "A required risk rule could not be evaluated.",
+      "ruleId": "transfer-in-source-count-24h-limit"
+    }
+  ],
   "ruleSetVersion": null,
   "policyVersion": null,
   "evaluatedAt": null

@@ -16,4 +16,4 @@ This directory preserves the earlier designs, reports and dataset studies for hi
 
 ## Known gaps
 
-[Missing methodology figure and local measurements](recovery.md#known-gaps)
+[Missing methodology figure and local measurements](recovery.md#known-gaps) · [Historical PDF links](recovery.md#links-in-historical-pdf-exports)

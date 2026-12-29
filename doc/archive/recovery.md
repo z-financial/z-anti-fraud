@@ -16,3 +16,15 @@ Include `scripts/` and `src/` in that command if the historical reports need the
 
 - The [older methodology draft](6048a44/research_methodology_project_plan_diagram_updated.md) referenced `anti_fraud_diagrams/research_process_selected.png`. That image was absent at the baseline. The [later proposal](6048a44/anti_fraud_diagrams/Anti_Fraud_Research_Proposal.md) has its own illustration.
 - Two local links in the [Demo 1 report](6048a44/anti_fraud_diagrams/Anti_Fraud_Supervisor_Presentation_Review.md) now point to the [evidence note](../research/evaluation.md#local-evidence). Raw results are outside Git.
+
+### Links in historical PDF exports
+
+At `ffe09a8`, 16 of the 17 exports in [output/pdf](../../output/pdf/) contained 22 local links to moved documents. The exports embed absolute paths that stay fixed when Markdown files move. The links are stale. The original files are preserved.
+
+| Former target under `doc/` | Links | Current location |
+| --- | ---: | --- |
+| Research proposal | 17 | [Proposal](6048a44/anti_fraud_diagrams/Anti_Fraud_Research_Proposal.md) |
+| Supervisor presentation | 1 | [Presentation](6048a44/anti_fraud_diagrams/Anti_Fraud_Supervisor_Presentation.md) |
+| V2 component and end-to-end designs | 4 | [Designs](6048a44/design/) |
+
+To recover a target, look up its original path in the [inventory](inventory.tsv). Keep the historical PDFs unchanged. For a new edition, regenerate from the source with links to a published revision or include the references directly. Check the exported links on a machine outside the original checkout.

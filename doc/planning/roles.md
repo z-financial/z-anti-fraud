@@ -18,4 +18,4 @@ Use the [handoff](../../workflow/templates/handoff.md) when switching tools or r
 
 ## Example
 
-The V2 drafts disagree on [when a policy takes effect](../technical-design/v2.md#when-configuration-takes-effect). Noa can explain the two proposals. Reed can check what an existing build supports. Julian decides whether the experiment requires uninterrupted activation. That choice remains open.
+Noa compared the startup and live-update proposals. Julian agreed to [test both configurations](../decisions/transfer-evaluation.md#rq2-comparison-baseline). Reed checked the V1 implementation and recorded the [remaining feature design question](../technical-design/v2.md#counterparty-compatibility).

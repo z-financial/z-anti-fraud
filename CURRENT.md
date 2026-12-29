@@ -6,13 +6,13 @@
 
 | Topic | What is established | Next question |
 | --- | --- | --- |
-| [V1 evaluation](doc/technical-design/v1.md) | The inspected code at `6048a44` uses seven transfer rules and preloaded history. | Clarify the abbreviated 503 example in the API contract. |
+| [V1 evaluation](doc/technical-design/v1.md) | Seven rules use preloaded history and the current transfer. The [503 example](doc/risk-api-v1.md#decision-policy) lists all six history failures. | Verify null counterparty rows against ClickHouse. |
 | [Demo 1](doc/research/evaluation.md) | A saved run measured 10,000 single-client requests. | Can the original build and configuration be recovered for a fair comparison? |
-| [V2 proposal](doc/technical-design/v2.md) | Two documents disagree on when configuration takes effect. | Julian to decide the activation scope and which rules to migrate. |
+| [RQ2 comparison](doc/decisions/transfer-evaluation.md#rq2-comparison-baseline) | Compare V1, V2-A at startup and V2-B with live activation using all seven rules. Both V2 configurations are planned. | Define [counterparty counting](doc/technical-design/v2.md#counterparty-compatibility) and select the [policy change](doc/research/evaluation.md#measuring-policy-changes). |
 | [Migration](doc/archive/README.md) | The initial 80-file collection is archived. The V1 transfer path is the first worked example. | Review the remaining archive and discussions by topic. |
 
-The new pages describe the local source baseline. No new product decision, runtime verification, chat import or remote synchronization is implied. The MSc research uses an independent prototype. Live Z-Financial integration remains a separate objective.
+The first documentation review covered `ffe09a8`. It confirmed the V1 outage explanation and clarified the research plan. The MSc prototype remains independent of live Z-Financial integration.
 
 ## Next review
 
-Noa can start with the [open decisions](doc/decisions/transfer-evaluation.md#open-choices). Reed can check behavior against the referenced version. Record agreed changes in the owning documents, then refresh summaries. See the [migration queue](doc/planning/migration.md).
+Noa can review the [remaining choices](doc/decisions/transfer-evaluation.md#open-choices). Reed can compare the candidate design with [V1 fixtures](doc/implementation-index/v1.md). See the [migration queue](doc/planning/migration.md) for the remaining historical work.

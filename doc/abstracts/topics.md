@@ -6,6 +6,12 @@ Generated from the linked documents. Follow a heading for details. Edit the sour
 
 **Accepted in the 6 November 2026 decision.** Z-Anti-Fraud evaluates suspicious behavior. Z-Exchange owns execution and mandatory limits. A dedicated quota service would use authoritative transactional state for reservations and releases. An analytical history read can lag concurrent submissions, so a clear risk recommendation cannot guarantee quota availability. The decision establishes ownership. It does not show that live integration has been delivered.
 
+## [RQ2 comparison baseline](../decisions/transfer-evaluation.md#rq2-comparison-baseline)
+
+**Confirmed research design · V2 planned.** Compare three configurations with the same seven V1 transfer rules. V1 runs Java rules with thresholds loaded at startup. V2-A loads configurable features and Drools rules at startup. V2-B adds live activation. Comparing V1 with V2-A isolates the work of changing a policy. Comparing V2-A with V2-B measures the effect of removing the restart.
+
+Retain the nullable counterparty field and V1 counting behavior. Both V2 configurations must demonstrate equivalent results before the change experiment. The design for configurable distinct counts remains open.
+
 ## [Identity and history](../domain/transfers.md#identity-and-history)
 
 **V1 · Implemented.** A submitted transfer is one event with two account perspectives. The sender supplies the history used in evaluation. Prior submissions can include blocked attempts. Account history therefore cannot establish a settled balance. The current event is excluded from historical rows and included once where appropriate in the evaluation.
@@ -32,11 +38,15 @@ Six rolling checks use historical features. A seventh compares the current trans
 
 **Proposed.** The router selects rules by event type. A coordinator collects their feature dependencies, retrieves the required aggregates and evaluates Drools rules against one consistent configuration. The decision policy combines the findings. The intended benefit is lower effort to change a supported policy. Performance and detection gains still require measurement.
 
-The original draft assumes three transfer rules. The current V1 baseline contains seven. A fair comparison must identify the same rules, thresholds, units and history on both sides before results can be interpreted.
+Both V2 configurations must reproduce all seven V1 rules with the same thresholds, units, history and decision policy. Two rules depend on whether a counterparty has already appeared in the window. A historical count alone cannot answer that question.
+
+## [Counterparty compatibility](../technical-design/v2.md#counterparty-compatibility)
+
+**Required behavior · Feature design open.** Preserve nullable counterparty IDs in stored history. Count distinct known recipients and incoming sources separately for the sender over 24 hours. Include the current recipient once. Only a self-transfer can add the sender as an incoming source, and only if absent. A failed history read leaves both counts unavailable.
 
 ## [When configuration takes effect](../technical-design/v2.md#when-configuration-takes-effect)
 
-**Open.** The technical draft validates local definitions at startup and stores the configuration in MySQL. Changes take effect after restart. The presentation proposes activating a validated snapshot during operation. In-flight requests keep the prior snapshot. Invalid updates leave the working configuration intact. The project owner needs to decide whether the first experiment must demonstrate uninterrupted activation.
+**Confirmed for RQ2 · V2 planned.** V2-A loads configurable features and Drools rules at startup. A change requires a restart. V2-B activates a validated configuration while serving requests. The proposed design keeps each in-flight request on its original snapshot and leaves the active configuration intact if validation fails.
 
 ## [Event synchronization](../technical-design/v2.md#event-synchronization)
 

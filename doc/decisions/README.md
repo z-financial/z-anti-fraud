@@ -5,6 +5,7 @@ These records explain which choices the project has made, why they matter and wh
 | Transfer evaluation | Status |
 | --- | --- |
 | [Ownership of enforcement](transfer-evaluation.md#who-owns-enforcement) | Accepted |
-| [V2 activation and rule coverage](transfer-evaluation.md#open-choices) | Open |
+| [RQ2 configurations and seven-rule baseline](transfer-evaluation.md#rq2-comparison-baseline) | Confirmed |
+| [Feature design and experiment details](transfer-evaluation.md#open-choices) | Open |
 
 [Decision template](../../workflow/templates/decision.md)
