@@ -3,7 +3,9 @@
 ## User outcome
 
 <!-- SUMMARY:START -->
-State the version and status. Explain who needs a result, what triggers it, the rule that determines the outcome, the most important exception and who acts next.
+> **Summary**
+>
+> State the version and status. Explain who needs a result, what triggers it, the rule that determines the outcome, the most important exception and who acts next.
 <!-- SUMMARY:END -->
 
 ### Scope and requirements

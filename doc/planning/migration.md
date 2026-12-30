@@ -6,10 +6,10 @@
 | --- | --- | --- |
 | Preserve the original documents | Complete | [80 files](../archive/recovery.md) with recovery instructions and known gaps. |
 | Establish the knowledge base | Approved at `4b0e675` | V1 product and technical pages, example responses, implementation index and workflow reviewed. |
-| Recover relevant discussions | Accessible scope reviewed | [Coverage and limits](../archive/reconciliation.md#coverage-and-limits). Private source references retained separately. |
-| Reconcile evidence | Ready for independent review | [Findings](../archive/reconciliation.md) mapped to the owning pages. Record any correction or unresolved conflict with its consequence. |
-| Independent review | **Next · Noa** | [Review handoff](review-handoff.md). Return material gaps and unresolved choices to Julian. |
-| Resume architecture | Deferred | After reconciliation and review, resolve [Q1–Q3](../decisions/transfer-evaluation.md#deferred-architecture-questions) and the event identity contract. Review detailed interfaces before implementation. |
+| Reconcile initial history | Approved for merge at `fdd96cd` | [Original coverage](../archive/reconciliation.md#coverage-and-limits) included 112 threads. Approval covered the shared record. |
+| Recover identity context | Accessible scope reviewed | 13 additional threads plus focused rechecks. [Identity evidence](../archive/reconciliation.md#identity-evidence) distinguishes generator behavior, Exchange evolution and the open anti-fraud contract. |
+| Knowledge completeness | **Next · Noa** | [Review the shared pages](review-handoff.md) without relying on private history. Return missing rationale and evidence limits to Reed. |
+| Resume architecture | Deferred | After completeness review and any necessary record corrections, Julian and Noa will prioritize [Q1–Q6](../decisions/transfer-evaluation.md#deferred-architecture-questions). These questions do not block the documentation merge. |
 | Research follow-up | Pending | Identify build and workload provenance, verify null fixtures, review data permissions and settle the measurement protocol. |
 
-Keep unavailable sources marked as gaps. Reopen the affected topic if new evidence changes the record. No chat relocation, service implementation or publication is part of this migration step.
+Keep inaccessible sources marked as gaps. Reopen specific topics if new evidence changes the record. Review approval does not establish implementation or authorize publication.

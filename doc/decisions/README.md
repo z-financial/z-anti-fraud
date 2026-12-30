@@ -7,6 +7,6 @@ These records explain which choices the project has made, why they matter and wh
 | [Ownership of enforcement](transfer-evaluation.md#who-owns-enforcement) | Accepted |
 | [RQ2 configurations and seven-rule baseline](transfer-evaluation.md#rq2-comparison-baseline) | Confirmed |
 | [D1–D7 · Feature behavior and research plan](transfer-evaluation.md#december-review-decisions) | Confirmed directions |
-| [Q1–Q3 · Event access, projection and configuration scope](transfer-evaluation.md#deferred-architecture-questions) | Deferred until review |
+| [Q1–Q6 · Feature design, consistency, timing and identity](transfer-evaluation.md#deferred-architecture-questions) | Deferred · Non-blocking |
 
 [Decision template](../../workflow/templates/decision.md)

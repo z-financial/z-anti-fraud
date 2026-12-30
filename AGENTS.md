@@ -8,6 +8,8 @@ See [participants and responsibilities](doc/planning/roles.md) for the handoff b
 
 Use English, UTF-8 Markdown and relative repository links. Keep private discussions, personal identifiers, credentials, raw experiment logs and customer data out of new documentation. Reference existing public evidence or record an evidence gap. Preserve historical material and unrelated changes.
 
+Make significant decisions [recoverable from shared documents](workflow/standard.md#independent-understanding). Preserve the problem, options, rationale, constraints, changes and unresolved points. Use private discussions to investigate gaps and document the resulting conclusion or evidence limit.
+
 ## Working in this repository
 
 - For a design change, find the owning topic and existing decision. Update the abstract and details together. Keep the [HTTP contract](doc/risk-api-v1.md) at its stable path. Resolve conflicting intent with Julian before describing a proposal as settled.

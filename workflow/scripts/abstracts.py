@@ -8,6 +8,21 @@ from urllib.parse import quote
 
 START = "<!-- SUMMARY:START -->"
 END = "<!-- SUMMARY:END -->"
+LABEL = "> **Summary**"
+
+
+def summary_text(lines, where):
+    # Older repositories may still have plain abstracts between the markers.
+    if lines and lines[0] == LABEL:
+        if any(line != ">" and not line.startswith("> ") for line in lines[1:]):
+            raise ValueError(f"{where} prefix every summary line with >")
+        lines = [line[2:] for line in lines[1:]]
+    body = "\n".join(lines).strip()
+    if not body:
+        raise ValueError(f"{where} empty abstract")
+    if any(line.startswith(("#", "```", "~~~")) or "](" in line for line in lines):
+        raise ValueError(f"{where} keep headings, code blocks and links outside abstracts")
+    return body
 
 
 def topics(path):
@@ -32,14 +47,12 @@ def topics(path):
                 raise ValueError(f"{where} expected a unique ## heading before this abstract")
             summary = []
         elif marker == END:
-            if summary is None or not any(summary):
-                raise ValueError(f"{where} empty or unmatched abstract")
-            yield heading, "\n".join(summary).strip()
+            if summary is None:
+                raise ValueError(f"{where} unmatched abstract end")
+            yield heading, summary_text(summary, where)
             summary = None
             heading = None
         elif summary is not None:
-            if line.startswith("#") or "](" in line:
-                raise ValueError(f"{where} keep headings and links outside abstracts")
             summary.append(line.rstrip())
         elif line.startswith("## "):
             title = line[3:].strip()

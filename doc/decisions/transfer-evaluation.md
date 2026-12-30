@@ -1,9 +1,13 @@
 # Transfer evaluation decisions
 
+**D** means **decision**, **Q** means **open question**, and **RQ** means **research question**. Each series has its own numbering. Matching numbers do not imply a connection. Decision D5 specifies what to measure. Question Q5 asks how to time overlapping stages.
+
 ## Who owns enforcement
 
 <!-- SUMMARY:START -->
-**Accepted in the 6 November 2026 decision.** Z-Anti-Fraud evaluates suspicious behavior. Z-Exchange owns execution and mandatory limits. A dedicated quota service would use authoritative transactional state for reservations and releases. An analytical history read can lag concurrent submissions, so a clear risk recommendation cannot guarantee quota availability. The decision establishes ownership. It does not show that live integration has been delivered.
+> **Summary**
+>
+> **Accepted in the 6 November 2026 decision.** Z-Anti-Fraud evaluates suspicious behavior. Z-Exchange owns execution and mandatory limits. A dedicated quota service would use authoritative transactional state for reservations and releases. An analytical history read can lag concurrent submissions, so a clear risk recommendation cannot guarantee quota availability. The decision establishes ownership. It does not show that live integration has been delivered.
 <!-- SUMMARY:END -->
 
 [Original decision and rationale](../archive/6048a44/design/z-exchange-quota-antifraud-boundary.md) · [Current product scope](../product/transfer-risk.md)
@@ -11,9 +15,11 @@
 ## RQ2 comparison baseline
 
 <!-- SUMMARY:START -->
-**Confirmed research design · V2 planned.** Compare three configurations with the same seven V1 transfer rules. V1 runs Java rules with thresholds loaded at startup. V2-A loads configurable features and Drools rules at startup. V2-B adds live activation. Comparing V1 with V2-A isolates the work of changing a policy. Comparing V2-A with V2-B measures the effect of removing the restart.
-
-Retain the nullable counterparty field and V1 counting behavior. Require equivalent behavior with healthy dependencies before introducing the eighth rule. Compare partial failures separately because V2 may retain usable evidence when one query fails.
+> **Summary**
+>
+> **Confirmed research design · V2 planned.** Compare three configurations with the same seven V1 transfer rules. V1 runs Java rules with thresholds loaded at startup. V2-A loads configurable features and Drools rules at startup. V2-B adds live activation. Comparing V1 with V2-A isolates the work of changing a policy. Comparing V2-A with V2-B measures the effect of removing the restart.
+>
+> Retain the nullable counterparty field and V1 counting behavior. Require equivalent behavior with healthy dependencies before introducing the eighth rule. Compare partial failures separately because V2 may retain usable evidence when one query fails.
 <!-- SUMMARY:END -->
 
 ### Why the earlier documents differ
@@ -27,7 +33,9 @@ See the [experiment plan](../research/evaluation.md#measuring-policy-changes) an
 ## December review decisions
 
 <!-- SUMMARY:START -->
-**Confirmed by the project owner on 29 December 2026 · Planned for V2.** Support configurable historical membership checks and ignore unknown counterparty IDs in distinct counts. Use an internal revision to verify that each request sees one configuration. For the adaptability study, add a rule that blocks the ninth outgoing transfer in ten minutes. Measure each stage of the change and the total time to verified behavior. Compare healthy runs separately from partial failures.
+> **Summary**
+>
+> **Decisions D1–D7 · Confirmed by the project owner on 29 December 2026 · Planned for V2.** Support configurable historical membership checks and ignore unknown counterparty IDs in distinct counts. Use an internal revision to verify that each request sees one configuration. For the adaptability study, add a rule that blocks the ninth outgoing transfer in ten minutes. Measure each stage of the change and the total time to verified behavior. Compare healthy runs separately from partial failures.
 <!-- SUMMARY:END -->
 
 The independent review approved the documentation at `4b0e675`. The following decisions came **after** that revision. They settle the two earlier review questions at the level of behavior and research design. No V2 interface, syntax, implementation or measurement was accepted as part of this review.
@@ -45,15 +53,20 @@ The independent review approved the documentation at `4b0e675`. The following de
 ## Deferred architecture questions
 
 <!-- SUMMARY:START -->
-**Q1–Q3 · Deferred.** The owner postponed decisions on current-event parameters, ownership of projected values and the boundary between configuration and Java. Revisit them after historical reconciliation and independent review. The membership requirement establishes the behavior while leaving these interfaces open.
+> **Summary**
+>
+> **Questions Q1–Q6 · Deferred by the project owner.** The first three questions concern current-event access, ownership of projected values and configuration limits. The next three concern concurrent history reads, overlapping measurement intervals and event identity across producers. Decisions D1–D7 remain confirmed. The review suggestions below are proposals. None of these questions blocks the documentation merge.
 <!-- SUMMARY:END -->
 
-Check the [historical reconciliation](../archive/reconciliation.md) and [independent review](../planning/review-handoff.md) before resuming design with the project owner.
+On 30 December 2026 the owner kept all six questions open pending historical reconciliation and the [knowledge completeness review](../planning/review-handoff.md). The owner and reviewer will set the order together afterwards. The reviewer suggested starting with Q6 because it affects multiple contracts. No priority order was adopted.
 
 | ID | Question | Why it remains open |
 | --- | --- | --- |
 | Q1 | How should the Feature Service access current-event fields as query parameters? | Membership needs a comparison value such as the recipient. Passing the full event couples queries to payloads. Passing only selected values requires a binding and validation contract. |
 | Q2 | Which component calculates projected values? | V1 mixes responsibilities. The Feature Service adjusts counterparty counts and the Rule Engine adds the current amount and operation. Returning observations aids reuse. Central projection can prevent inconsistent or duplicate increments. |
 | Q3 | Where does configuration end and Java begin? | More operators can shorten policy changes, but a general expression language adds type checking, validation and execution complexity. Review which changes justify new capabilities before fixing the language. |
+| Q4 | How should [related historical reads](../technical-design/v2.md#concurrent-counterparty-observations) stay consistent during writes? | A configuration revision can remain constant while the visible history changes. A shared statement is the reviewer's initial proposal. |
+| Q5 | How should [timing intervals](../research/evaluation.md#change-timing) be defined when stages overlap? | D5 requires five measurements. Starting activation at acceptance or at deployment can produce different answers for the same change. |
+| Q6 | Should [event IDs](../domain/transfers.md#identity-across-versions) be globally unique or unique per source? | The V1 contract and historical V2 draft differ. Generator domains alone cannot settle the public identity contract. |
 
-Revisit D1–D7 only if new evidence changes their assumptions. Record any replacement with its scope, rationale and date using the [decision template](../../workflow/templates/decision.md).
+When a decision changes, record the affected version, rationale and scope of replacement using the [decision template](../../workflow/templates/decision.md).

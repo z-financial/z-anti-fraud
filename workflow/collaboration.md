@@ -11,7 +11,7 @@ The owner decides scope and contested trade-offs. The design reviewer challenges
 1. State the question and version. Check the owning page, effective decisions and rejected alternatives. Reuse the thread of an existing issue when the scope matches.
 2. Preserve only necessary evidence privately. Record date, speaker, location, scope and completeness. Distinguish full text, excerpt, summary and unavailable material. Do not reconstruct quotations. If the project uses source numbers, check existing and reserved numbers before assigning one. Mark uncertain references pending.
 3. Separate the owner’s explicit decision from suggestions and unresolved alternatives. Record a consequential choice with a [decision record](templates/decision.md). Retain objections, constraints and the exact scope replaced.
-4. Update the product rule, technical design, contract, implementation index and verification plan wherever the outcome changes them. Refresh affected abstracts and current work. A discussion that changes the design is fully archived once the current pages reflect its outcome.
+4. Update the product rule, technical design, contract, implementation index and verification plan wherever the outcome changes them. Refresh affected abstracts and current work. A significant decision is ready for handoff when a reader can [recover the reasoning](standard.md#independent-understanding) from the shared pages. Use a private source to investigate a gap, then add the shareable conclusion or record the uncertainty.
 5. Return the change set, evidence, untested paths and outstanding questions. Record review findings separately from acceptance of the underlying decision. Follow the actual permissions for implementation and publication.
 
 ## Resolve disagreements

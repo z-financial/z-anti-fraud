@@ -3,7 +3,9 @@
 ## What Demo 1 established
 
 <!-- SUMMARY:START -->
-**Reported measurement · 26 November 2026.** A local Docker run evaluated 10,000 sequential requests after 500 warm-ups against one million fixed history rows. Throughput was 47.54 requests per second and client p95 was 24.144 ms. All measured requests returned HTTP 200. The exercise measured a single-client V1 workload. It gives no estimate of fraud accuracy, concurrent capacity or V2 improvement. The exact build used for the run remains unverified.
+> **Summary**
+>
+> **Reported measurement · 26 November 2026.** A local Docker run evaluated 10,000 sequential requests after 500 warm-ups against one million fixed history rows. Throughput was 47.54 requests per second and client p95 was 24.144 ms. All measured requests returned HTTP 200. The exercise measured a single-client V1 workload. It gives no estimate of fraud accuracy, concurrent capacity or V2 improvement. The exact build used for the run remains unverified.
 <!-- SUMMARY:END -->
 
 The research concerns an architecture that teams can adapt to their own policies and models. A rule firing or matching a synthetic expectation cannot establish fraud accuracy. Context and non-invasive integration inform the design. They are outside the four independently measured questions.
@@ -37,7 +39,9 @@ All 10,000 saved rows share one run ID and report `rules-v3`, `policy-v1` and HT
 ## Measuring policy changes
 
 <!-- SUMMARY:START -->
-**RQ2 · D3–D6 confirmed, experiments pending.** Start with equivalent healthy behavior on all seven rules. Then add an eighth rule that blocks the ninth outgoing transfer by the same sender within ten minutes. Compare V1 with V2-A to assess configurable policy changes and V2-A with V2-B to assess live activation. Record editing, validation, build, activation and total time independently. Verify the changed outcome and the configuration used by each evaluation.
+> **Summary**
+>
+> **Research question RQ2 · Decisions D3–D6 confirmed, experiments pending.** Start with equivalent healthy behavior on all seven rules. Then add an eighth rule that blocks the ninth outgoing transfer by the same sender within ten minutes. Compare V1 with V2-A to assess configurable policy changes and V2-A with V2-B to assess live activation. Record editing, validation, build, activation and total time independently. Verify the changed outcome and the configuration used by each evaluation.
 <!-- SUMMARY:END -->
 
 ### Healthy baseline
@@ -56,24 +60,34 @@ The [burst policy](../product/transfer-risk.md#research-only-burst-policy) adds 
 
 Use an input for which the old policy clears the ninth transfer and the new policy blocks it. Check the eighth remains clear and identify the new reason on the ninth. Use equivalent preloaded histories so V1's lack of persistence cannot bias the comparison.
 
-### Change timing
+## Change timing
 
-The five measures are agreed. These proposed recording boundaries keep the procedure reproducible without fixing an instrumentation API.
+<!-- SUMMARY:START -->
+> **Summary**
+>
+> **Decision D5 · Confirmed | Question Q5 · Deferred** Record editing, validation, build, activation and total change time separately. The reviewer proposes timestamping each interval, measuring activation from deployment or publication, and measuring total time directly through the first verified changed decision. Overlap can make the sum of stage durations misleading.
+<!-- SUMMARY:END -->
 
-| Measure | Start and end |
-| --- | --- |
-| Editing | First edit to candidate ready for validation |
-| Validation | Start of validation and tests to acceptance or rejection |
-| Build | Start of application build to deployable artifact ready. Record a skipped build explicitly. |
-| Activation | Candidate accepted to policy active, including deployment or restart. Record any overlap with the build. |
-| End-to-end | First edit to first verified changed decision. Record directly, since stages may overlap or repeat. |
+The earlier plan started activation at candidate acceptance. That includes any wait for a build or deployment. Starting at the actual deployment or configuration publication isolates the operation more narrowly. Both could be useful. The reviewer's proposed boundaries below await agreement.
 
-Record retries, failures, interrupted requests and the delay from activation to the verifying probe. For a rejected candidate, verify the old revision still serves traffic where applicable. Record failed trials separately. Check [snapshot consistency](../technical-design/v2.md#snapshot-verification) during the switch. Repeat trials and report variation, including operator familiarity. No timings have been measured for this change.
+| Required measure | Proposed start | Proposed end |
+| --- | --- | --- |
+| Editing | First edit | Candidate ready |
+| Validation | Validation begins | Candidate accepted |
+| Build | Build begins | Deployable artifact ready |
+| Activation | Deployment or configuration publication begins | Policy active |
+| End-to-end | First edit | First verified changed decision |
+
+**Hypothetical example in seconds.** Editing runs from 0 to 10, validation from 10 to 30, build from 20 to 40 and deployment from 40 to 45. A probe verifies the change at 47. Under the proposal, activation takes 5 seconds. The earlier acceptance-based interval would be 15 seconds. Summing the four proposed stages gives 55 seconds because validation and build share 10 seconds. Direct end-to-end time is 47 seconds, including the 2-second verification delay.
+
+Preserve each timestamp and mark skipped builds, rejections, retries, failed trials and interrupted requests explicitly. A rejected candidate has no successful activation time. Check the last good revision and [snapshot consistency](../technical-design/v2.md#snapshot-verification). Repeat trials and report variation, including operator familiarity. No timings have been measured for this change.
 
 ## Resilience
 
 <!-- SUMMARY:START -->
-**D7 · Separate experiment, unrun.** A failed V1 history query removes all six history features. Independent V2 groups could retain enough evidence to block. Test partial loss separately from healthy equivalence. Record which observations survived and how they affected the decision.
+> **Summary**
+>
+> **Decision D7 · Confirmed, separate experiment pending.** A failed V1 history query removes all six history features. Independent V2 groups could retain enough evidence to block. Test partial loss separately from healthy equivalence. Record which observations survived and how they affected the decision.
 <!-- SUMMARY:END -->
 
 Use a transfer within the single-amount limit with a seven-day violation and otherwise clear findings. Compare healthy reads, loss of a 24-hour group and loss of all history. In V1 the single query cannot fail by group. Its full failure produces `UNAVAILABLE` for this input. If V2 retains the seven-day match, it can return `BLOCK`. The experiment must test this hypothesis.

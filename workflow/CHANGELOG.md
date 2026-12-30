@@ -1,5 +1,13 @@
 # Workflow changes
 
+## 1.4
+
+Show each summary as a labeled blockquote in Markdown preview. Update the generator before adopting the [new format](standard.md#one-maintained-copy) in product, technical and decision pages. Existing plain summaries still work. The generated overview keeps the same text.
+
+## 1.3
+
+Make significant decisions understandable from the shared repository alone. Add a completeness review and expand the decision template. When revisiting an older topic, restore missing rationale and evidence limits without importing private exchanges.
+
 ## 1.2
 
 Distinguish the project overview and quick start from directory introductions and indexes. Add a separate index only when the list becomes difficult to scan. Existing topic files and abstract generation stay unchanged.

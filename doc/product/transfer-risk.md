@@ -3,9 +3,11 @@
 ## What the caller can decide
 
 <!-- SUMMARY:START -->
-**V1 · Implemented.** A business service submits a transfer for a risk recommendation. A violation produces `BLOCK` even if other checks lack evidence. `ALLOW` requires at least one applicable rule and a complete set of clear findings. Otherwise the evaluator returns `UNAVAILABLE` without a recommendation. The caller owns execution and its response to an outage.
-
-The amount alone can establish a violation. If the history lookup fails and the amount is within its limit, the evaluator cannot clear the transfer. Treating a failed lookup as empty history would hide activity that could change the decision.
+> **Summary**
+>
+> **V1 · Implemented.** A business service submits a transfer for a risk recommendation. A violation produces `BLOCK` even if other checks lack evidence. `ALLOW` requires at least one applicable rule and a complete set of clear findings. Otherwise the evaluator returns `UNAVAILABLE` without a recommendation. The caller owns execution and its response to an outage.
+>
+> The amount alone can establish a violation. If the history lookup fails and the amount is within its limit, the evaluator cannot clear the transfer. Treating a failed lookup as empty history would hide activity that could change the decision.
 <!-- SUMMARY:END -->
 
 The caller wants a recommendation before moving funds. The evaluator reports the rules that triggered it. It cannot reserve funds, enforce contractual quotas or establish that a transfer settled. See the [responsibility decision](../decisions/transfer-evaluation.md).
@@ -27,7 +29,9 @@ A caller must distinguish a completed block from an unavailable evaluation. Its 
 ## Research-only burst policy
 
 <!-- SUMMARY:START -->
-**D3 · Confirmed experiment, unimplemented.** Add a rule for more than eight outgoing transfers by one sender in ten minutes. Include the current submission exactly once. With the seven baseline rules clear, the eighth passes and the ninth produces a block recommendation. The caller retains responsibility for execution. The shipped V1 policy still has seven rules.
+> **Summary**
+>
+> **Decision D3 · Confirmed experiment, unimplemented.** Add a rule for more than eight outgoing transfers by one sender in ten minutes. Include the current submission exactly once. With the seven baseline rules clear, the eighth passes and the ninth produces a block recommendation. The caller retains responsibility for execution. The shipped V1 policy still has seven rules.
 <!-- SUMMARY:END -->
 
 For the [controlled comparison](../research/evaluation.md#controlled-change), use small amounts and distinct operations. With seven prior outgoing transfers in the window, the current transfer makes eight. With eight prior transfers it makes nine. Incoming payments do not increase that count. Include a repeated delivery of the current event to check that it cannot increment the count twice.

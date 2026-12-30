@@ -3,7 +3,9 @@
 ## Decision or flow
 
 <!-- SUMMARY:START -->
-Give the version and maturity. Explain the chosen approach, why it matters, the main sequence, data ownership and the failure that changes the outcome. Mark any competing proposal.
+> **Summary**
+>
+> Give the version and maturity. Explain the chosen approach, why it matters, the main sequence, data ownership and the failure that changes the outcome. Mark any competing proposal.
 <!-- SUMMARY:END -->
 
 ### Context and contract

@@ -14,17 +14,21 @@ Retain the nullable counterparty field and V1 counting behavior. Require equival
 
 ## [December review decisions](../decisions/transfer-evaluation.md#december-review-decisions)
 
-**Confirmed by the project owner on 29 December 2026 · Planned for V2.** Support configurable historical membership checks and ignore unknown counterparty IDs in distinct counts. Use an internal revision to verify that each request sees one configuration. For the adaptability study, add a rule that blocks the ninth outgoing transfer in ten minutes. Measure each stage of the change and the total time to verified behavior. Compare healthy runs separately from partial failures.
+**Decisions D1–D7 · Confirmed by the project owner on 29 December 2026 · Planned for V2.** Support configurable historical membership checks and ignore unknown counterparty IDs in distinct counts. Use an internal revision to verify that each request sees one configuration. For the adaptability study, add a rule that blocks the ninth outgoing transfer in ten minutes. Measure each stage of the change and the total time to verified behavior. Compare healthy runs separately from partial failures.
 
 ## [Deferred architecture questions](../decisions/transfer-evaluation.md#deferred-architecture-questions)
 
-**Q1–Q3 · Deferred.** The owner postponed decisions on current-event parameters, ownership of projected values and the boundary between configuration and Java. Revisit them after historical reconciliation and independent review. The membership requirement establishes the behavior while leaving these interfaces open.
+**Questions Q1–Q6 · Deferred by the project owner.** The first three questions concern current-event access, ownership of projected values and configuration limits. The next three concern concurrent history reads, overlapping measurement intervals and event identity across producers. Decisions D1–D7 remain confirmed. The review suggestions below are proposals. None of these questions blocks the documentation merge.
 
 ## [Identity and history](../domain/transfers.md#identity-and-history)
 
 **V1 · Implemented.** A submitted transfer is one event with two account perspectives. The sender supplies the history used in evaluation. Prior submissions can include blocked attempts. Account history therefore cannot establish a settled balance. The current event is excluded from historical rows and included once where appropriate in the evaluation.
 
 Amounts are positive integers in upstream units. Windows end at the event timestamp, excluding that instant. V1 aggregates raw amounts across currencies without conversion. Comparing those totals economically requires compatible units.
+
+## [Identity across versions](../domain/transfers.md#identity-across-versions)
+
+**Question Q6 · Deferred.** V1 requires globally unique event IDs. The historical V2 draft identifies an event by producer and event ID. The reviewer proposes using that pair internally while retaining V1's public requirement until a contract decision. A generator can coordinate workers within one ID domain while unrelated domains still issue the same number.
 
 ## [What the caller can decide](../product/transfer-risk.md#what-the-caller-can-decide)
 
@@ -34,7 +38,7 @@ The amount alone can establish a violation. If the history lookup fails and the 
 
 ## [Research-only burst policy](../product/transfer-risk.md#research-only-burst-policy)
 
-**D3 · Confirmed experiment, unimplemented.** Add a rule for more than eight outgoing transfers by one sender in ten minutes. Include the current submission exactly once. With the seven baseline rules clear, the eighth passes and the ninth produces a block recommendation. The caller retains responsibility for execution. The shipped V1 policy still has seven rules.
+**Decision D3 · Confirmed experiment, unimplemented.** Add a rule for more than eight outgoing transfers by one sender in ten minutes. Include the current submission exactly once. With the seven baseline rules clear, the eighth passes and the ninth produces a block recommendation. The caller retains responsibility for execution. The shipped V1 policy still has seven rules.
 
 ## [What Demo 1 established](../research/evaluation.md#what-demo-1-established)
 
@@ -42,11 +46,15 @@ The amount alone can establish a violation. If the history lookup fails and the 
 
 ## [Measuring policy changes](../research/evaluation.md#measuring-policy-changes)
 
-**RQ2 · D3–D6 confirmed, experiments pending.** Start with equivalent healthy behavior on all seven rules. Then add an eighth rule that blocks the ninth outgoing transfer by the same sender within ten minutes. Compare V1 with V2-A to assess configurable policy changes and V2-A with V2-B to assess live activation. Record editing, validation, build, activation and total time independently. Verify the changed outcome and the configuration used by each evaluation.
+**Research question RQ2 · Decisions D3–D6 confirmed, experiments pending.** Start with equivalent healthy behavior on all seven rules. Then add an eighth rule that blocks the ninth outgoing transfer by the same sender within ten minutes. Compare V1 with V2-A to assess configurable policy changes and V2-A with V2-B to assess live activation. Record editing, validation, build, activation and total time independently. Verify the changed outcome and the configuration used by each evaluation.
+
+## [Change timing](../research/evaluation.md#change-timing)
+
+**Decision D5 · Confirmed | Question Q5 · Deferred** Record editing, validation, build, activation and total change time separately. The reviewer proposes timestamping each interval, measuring activation from deployment or publication, and measuring total time directly through the first verified changed decision. Overlap can make the sum of stage durations misleading.
 
 ## [Resilience](../research/evaluation.md#resilience)
 
-**D7 · Separate experiment, unrun.** A failed V1 history query removes all six history features. Independent V2 groups could retain enough evidence to block. Test partial loss separately from healthy equivalence. Record which observations survived and how they affected the decision.
+**Decision D7 · Confirmed, separate experiment pending.** A failed V1 history query removes all six history features. Independent V2 groups could retain enough evidence to block. Test partial loss separately from healthy equivalence. Record which observations survived and how they affected the decision.
 
 ## [Evaluation sequence](../technical-design/v1.md#evaluation-sequence)
 
@@ -62,11 +70,15 @@ With healthy dependencies, both V2 configurations must reproduce all seven V1 ru
 
 ## [Counterparty compatibility](../technical-design/v2.md#counterparty-compatibility)
 
-**D1 and D2 · Confirmed behavior, planned implementation.** Configurable `EXISTS` tests whether a known value occurs in eligible history. Preserve nullable counterparty IDs in storage and exclude unknown IDs from distinct counts. Count distinct known recipients and incoming sources separately for the sender over 24 hours. Include the current recipient once. Only a self-transfer can add the sender as an incoming source, and only if absent. A failed lookup cannot establish absence.
+**Decisions D1 and D2 · Confirmed behavior, planned implementation.** Configurable `EXISTS` tests whether a known value occurs in eligible history. Preserve nullable counterparty IDs in storage and exclude unknown IDs from distinct counts. Count distinct known recipients and incoming sources separately for the sender over 24 hours. Include the current recipient once. Only a self-transfer can add the sender as an incoming source, and only if absent. A failed lookup cannot establish absence.
+
+## [Concurrent counterparty observations](../technical-design/v2.md#concurrent-counterparty-observations)
+
+**Question Q4 · Deferred.** A distinct count and a membership check can disagree when a write becomes visible between reads. The reviewer proposes a consistent historical view for each related pair, preferably one SQL statement initially. Decision D4 keeps configuration stable. It cannot freeze the history read by a request.
 
 ## [When configuration takes effect](../technical-design/v2.md#when-configuration-takes-effect)
 
-**Confirmed for RQ2 · V2 planned.** V2-A loads configurable features and Drools rules at startup. A change requires a restart. V2-B activates a validated configuration while serving requests. An internal revision identifies the immutable configuration used by each evaluation. An in-flight request keeps its original snapshot. A failed update leaves the active revision intact.
+**Decision D4 · Confirmed for RQ2, V2 planned.** V2-A loads configurable features and Drools rules at startup. A change requires a restart. V2-B activates a validated configuration while serving requests. An internal revision identifies the immutable configuration used by each evaluation. An in-flight request keeps its original snapshot. A failed update leaves the active revision intact.
 
 ## [Event synchronization](../technical-design/v2.md#event-synchronization)
 

@@ -9,6 +9,14 @@
 - Walk a normal path, a boundary and a failure. Check relevant tests when behavior changes. List tests actually executed and distinguish unverified cases. Do not infer measured performance from design targets.
 - Ask a reviewer to find the controlling rule, explain its rationale and identify one uncertainty from the documents alone. Report the visible revision and any differences from the engineer’s checkout.
 
+## Knowledge completeness review
+
+Use only the shared documentation for the first pass. Record the visible revision. Choose a significant decision and reconstruct the original objective, alternatives, constraints, reason for the choice and any later replacement. Explain what is implemented, what was tested and what remains undecided. Follow one example through a boundary or failure.
+
+If the reader needs a private conversation, source-code reconstruction or a contributor's memory, record the missing fact and the page that should explain it. The maintainer can then check private evidence and revise the owning page. Repeat the check without that evidence. Where evidence is unavailable, state the limit and its impact instead of guessing.
+
+Report documentation gaps separately from open design choices. A deferred question is adequately documented when a reader can explain the competing options, consequences and remaining evidence needed to decide.
+
 ## When something changes
 
 | Change | Update |

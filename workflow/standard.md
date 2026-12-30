@@ -2,6 +2,14 @@
 
 [Workflow home](README.md) · [Product](templates/product.md) · [Technical design](templates/technical-design.md)
 
+## Independent understanding
+
+Every significant decision must be recoverable from the shared knowledge base without the original conversation. Contributors may have different access to prior discussions. A reference to a private message can help an investigator, but readers need the reasoning in the maintained pages.
+
+Describe the original problem, objective and constraints. State the decision, scope, owner role and rationale. Explain which alternatives were rejected and why, which remain proposals and what implementation or experiment changed the understanding. Link superseded choices to their successors. Preserve unresolved disagreements, missing evidence and the reason for each deferral.
+
+Use the [decision template](templates/decision.md) and link to owning topics for detail. Keep original conversations, private identifiers and sensitive material outside the shared repository. When evidence cannot be shared, give a safe account of what it establishes and what remains uncertain.
+
 ## Reading layers
 
 | Layer | Content | Reader’s goal |
@@ -23,15 +31,17 @@ Keep the index in the directory README while it is easy to scan. If the list gro
 
 ## One maintained copy
 
-Write the abstract in the owning Markdown file. The generator collects it into a separate overview. Put a unique, plain-language level-two heading immediately before each block. Use plain paragraphs, lists and inline code inside the markers. Keep links, figures, examples and nested headings outside the block so relative references stay valid.
+Write the abstract in the owning Markdown file. The generator collects it into a separate overview. Put a unique, plain-language level-two heading immediately before each block. Inside the markers, start a Markdown blockquote with `> **Summary**`. Use `> ` before each line of text and `>` alone between paragraphs. The quote bar shows where the abstract ends in preview. Leave a blank line after the closing marker before the details. The overview keeps the text and omits the label and quote bar. Keep links, figures, examples and nested headings outside the block so relative references stay valid.
 
 ```markdown
 ## When a reservation expires
 
 <!-- SUMMARY:START -->
-**Proposed.** The owner releases an expired reservation once. Repeating
-the expiry event leaves availability unchanged. This protects inventory
-when a delivery is retried.
+> **Summary**
+>
+> **Proposed.** The owner releases an expired reservation once. Repeating
+> the expiry event leaves availability unchanged. This protects inventory
+> when a delivery is retried.
 <!-- SUMMARY:END -->
 
 ### Failure and retry cases
@@ -50,4 +60,4 @@ Use `--docs path/to/docs` for another root. The script scans Markdown under that
 
 A product reader should know who needs the outcome, what can change it and who acts next. A technical reviewer should be able to walk inputs through dependencies, state changes and failures without reading the implementation. A developer should be able to locate the critical entry point and test. Keep exact field tables in the contract. Link to it from the design.
 
-Keep status and version visible. Identify the intended behavior, observed implementation and measured results separately. When they disagree, document the difference and assign the unresolved question. Keep operational examples synthetic and private references outside public pages.
+Keep status and version visible. Define identifier prefixes in the decision register. Spell out the type and status in summary labels so each topic also makes sense in the overview. Identify the intended behavior, observed implementation and measured results separately. When they disagree, document the difference and assign the unresolved question. Keep operational examples synthetic and private references outside public pages.

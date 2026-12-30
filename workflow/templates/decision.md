@@ -3,13 +3,23 @@
 ## Choice and scope
 
 <!-- SUMMARY:START -->
-Name the decision owner, status, applicable version, choice, main reason and most important consequence. Label proposals and outstanding alternatives explicitly.
+> **Summary**
+>
+> Name the owner role, status, applicable version, choice, main reason and most important consequence. Identify any proposal still under discussion.
 <!-- SUMMARY:END -->
 
-### Basis
+### Problem and objective
 
-Record the date, constraints, options considered, disadvantages and what would justify revisiting the choice. Link shareable evidence and the affected product or design section.
+What prompted this decision? What outcome was needed and which constraints mattered at the time?
 
-### Effect
+### Alternatives and reasoning
 
-Specify what changes, what remains unchanged, the effective version and any decision replaced in whole or part. Record implementation and verification states independently. Link the successor from the earlier record.
+Explain the options seriously considered, their trade-offs, what ruled each one out or left it open, and why the chosen approach fits. Distinguish a rejected option from one deferred for a later version.
+
+### Evolution and evidence
+
+Record the decision date, earlier position, new discovery and precise scope of any replacement. Link predecessor and successor. Separate implementation observations at a named revision from experimental evidence and its limits. Keep private sources outside the repository.
+
+### Remaining questions
+
+Record disagreements, missing evidence and consequences. For each deferral, identify why the question waits, who will decide and what would reopen it. Link affected product and technical pages. Apply the [completeness check](../review.md#knowledge-completeness-review).

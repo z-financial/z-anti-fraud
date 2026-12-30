@@ -10,7 +10,7 @@ Development reference · [Current work](../../CURRENT.md) · [Release review](re
 
 ## How a question moves
 
-1. Noa starts with the [abstracts](../abstracts/topics.md), then checks the relevant specification and decision. If intent is unclear, Noa searches accessible discussions and lists the evidence, gaps and consequences for Julian. No code review is required for this step.
+1. Noa starts with the [abstracts](../abstracts/topics.md), then checks the relevant specification and decision. If the shared pages cannot explain a significant decision, Noa records the gap before seeking more evidence. Reed can check available private sources and add the missing reasoning or document its limits. Noa repeats the check using only the shared pages.
 2. Reed checks any question about actual behavior against the relevant version, using the [implementation index](../implementation-index/v1.md). A finding about what runs cannot settle what the product should do.
 3. Julian resolves the choice or leaves it open. Reed records the outcome in the owning documents and refreshes the abstracts. Noa checks whether the documents now answer the question on their own.
 
