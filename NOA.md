@@ -13,4 +13,4 @@ Start with [current work](CURRENT.md) and [participants and responsibilities](do
 
 Use the [handoff template](workflow/templates/handoff.md). Identify the affected topic, what Julian confirmed, what remains disputed and how to verify it. Send private discussion references separately. After Reed updates the docs, check that a reader could recover the answer without the handoff. State which revision was visible to you.
 
-**Next review** — Use the [knowledge completeness handoff](doc/planning/review-handoff.md). Reconstruct the decisions and Q1–Q6 from the shared documents alone. Record any missing reasoning before consulting private sources. The previous approval covers `fdd96cd`.
+**Review completed at [`165d087`](https://github.com/z-financial/z-anti-fraud/commit/165d087c65ba63dc4cc882b9d3223dce111a579e).** Use the [review record](doc/planning/review-handoff.md) to check subsequent changes. Julian and Noa will set the order for Questions Q1–Q6.

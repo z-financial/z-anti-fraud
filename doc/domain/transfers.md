@@ -15,11 +15,13 @@
 | `eventId` | Globally unique upstream event identity, preserved on retry. Both legs retain it as `sourceEventId`. |
 | `operationId` | Transaction shared by the two legs. The outgoing count uses distinct operations. A shared operation ID alone cannot deduplicate amounts. |
 | Leg | Sender OUT or recipient IN. Deterministic leg IDs distinguish both even for self-transfers. |
-| Counterparty | Recipient on OUT, sender on IN. A repeated recipient counts once. A self-transfer can contribute an incoming source. Stored IDs can be null. [D2](../technical-design/v2.md#counterparty-compatibility) excludes unknown IDs from distinct counts. |
+| Counterparty | Recipient on OUT, sender on IN. A repeated recipient counts once. A self-transfer can contribute an incoming source. V1 covers one recipient per transfer. Stored IDs can be null. [D2](../technical-design/v2.md#counterparty-compatibility) excludes unknown IDs from distinct counts. |
 | Time window | Elapsed 24 hours or seven days, inclusive lower bound and exclusive upper bound. The event instant is truncated to milliseconds in UTC. |
 | Rule set | `rules-v3` identifies seven rules in prototype V1. Product, rule-set, schema and policy versions evolve separately. |
 
 [Authoritative field definitions](../risk-api-v1.md#transfer-history-features) · [Proposed V2 identity](../archive/6048a44/design/Z_Anti_Fraud_End_to_End_Design_V2.md#21-identity-and-activity-storage)
+
+**Why one counterparty per leg.** The November rule expansion covered transfers with one sender and one recipient. Each leg can therefore name its opposite account. An unknown ID contributes no distinct account. A transfer from A to both B and C would expose the limit of this model. One aggregate OUT row cannot name both recipients. A relationship table could preserve both links, while a graph could help with multi-hop patterns. The owner left multi-recipient transfers outside V1. Neither alternative was ruled out for future work.
 
 ## Identity across versions
 

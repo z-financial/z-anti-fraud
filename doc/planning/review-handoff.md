@@ -1,6 +1,6 @@
 # Knowledge completeness review for Noa
 
-**Pending · 30 December 2026.** The previous review approved [`fdd96cd`](https://github.com/z-financial/z-anti-fraud/commit/fdd96cd41b4c2bbd4aa8778c3a4ab243fa55e252) for merging. Its scope was the shared record and supporting material. This review asks whether a new reader can reason independently from that record and the subsequent additions.
+**Approved and merged at [`165d087`](https://github.com/z-financial/z-anti-fraud/commit/165d087c65ba63dc4cc882b9d3223dce111a579e).** Noa reconstructed the architectural history, decisions and open questions using the shared pages. The review found no blockers. The original motivation for [direct API synchronization](../technical-design/v2.md#event-synchronization) remains uncertain. Approval covers the reviewed revision only. The method below can be reused for later checks.
 
 ## Review method
 
@@ -26,4 +26,4 @@ On the first pass, use the [shared documentation](../README.md) alone. Follow li
 
 For each gap, identify the page, the missing fact or rationale, why it affects interpretation and the evidence needed to resolve it. Mark inaccessible evidence explicitly. A well-explained open choice can pass the completeness review. If the reader needs a private conversation to understand a significant decision, the shared page needs revision.
 
-Reed can recover and document missing context. After review and any corrections, Julian and Noa will decide when and in what order to discuss Q1–Q6. All six remain non-blocking for the documentation merge.
+Reed can investigate missing context. Julian and Noa will decide when and in what order to discuss Q1–Q6.

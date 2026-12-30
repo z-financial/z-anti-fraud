@@ -1,6 +1,6 @@
 # Historical discussion reconciliation
 
-30 December 2026 · Prior review approved at `fdd96cd` · [Decision register](../decisions/transfer-evaluation.md) · [Knowledge completeness review](../planning/review-handoff.md)
+30 December 2026 · Completeness review approved at `165d087` · [Decision register](../decisions/transfer-evaluation.md) · [Knowledge completeness review](../planning/review-handoff.md)
 
 This review traces how earlier choices became the current design. Use the linked product, technical and research pages for present requirements. The [80-file snapshot](README.md) remains unchanged.
 
@@ -71,4 +71,4 @@ No evidence establishes live integration with the anti-fraud service. The [revie
 - **Q1–Q6.** The [register](../decisions/transfer-evaluation.md#deferred-architecture-questions) retains all six deferred questions. The later review added [concurrent observations](../technical-design/v2.md#concurrent-counterparty-observations), [timing boundaries](../research/evaluation.md#change-timing) and [identity scope](../domain/transfers.md#identity-across-versions). These are review proposals, separate from the historical record and D1–D7.
 - **Evidence gap.** The original build and environment for Demo 1 remain unknown. Retain the observation and establish a fresh controlled baseline before making comparative claims.
 
-The next step is a [knowledge completeness review](../planning/review-handoff.md) using the shared documents alone. Reopen specific evidence if it could change a conclusion.
+The [knowledge completeness review](../planning/review-handoff.md) passed at `165d087`. The [original motivation for direct API synchronization](../technical-design/v2.md#event-synchronization) remains unverified. Reopen specific evidence if it could change a conclusion.

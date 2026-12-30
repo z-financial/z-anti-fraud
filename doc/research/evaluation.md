@@ -19,6 +19,10 @@ The [research proposal](../archive/6048a44/anti_fraud_diagrams/Anti_Fraud_Resear
 | RQ3 · Feedback | Compare decisions before and after reviewed outcomes | Label availability, temporal split and version linkage |
 | RQ4 · Multiple strategies | Rules alone versus rules plus a model | Same labeled population, precision, recall and false positives |
 
+### Testing transfer policy
+
+**Why generated transfers.** The [Fraud Detection Handbook simulator](../archive/6048a44/Z_Anti_Fraud_Dataset_Descriptions_10/descriptions/01_Fraud_Detection_Handbook.md) pairs customers with payment terminals. Using a terminal as a recipient account would introduce an artificial relationship. Its fraud label also cannot predict whether a transfer crosses a configured limit. The owner chose controlled transfer histories for V1. Holding other rules clear, a total exactly at the limit should pass and one unit more should trigger a violation. These checks verify policy behavior. Fraud detection quality needs separate outcome evidence.
+
 ## Local evidence
 
 The original run directory `target/performance-v1/` contained `seed-manifest.json`, `summary.json` and `results.csv` at migration time. They are ignored build outputs, outside the document archive. Preserve them in controlled storage before a clean or rerun. The saved summary records 7,211 ALLOW and 2,789 BLOCK, with no failed requests. The checkout used to inspect the material does not identify the original build.

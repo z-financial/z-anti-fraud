@@ -60,7 +60,7 @@ The amount alone can establish a violation. If the history lookup fails and the 
 
 **Implemented at `6048a44`.** The synchronous endpoint validates the event, derives two legs and queries the sender’s preloaded ClickHouse history once. V1 leaves event storage to an external process. Calling the evaluation endpoint repeatedly does not grow the history.
 
-Six rolling checks use historical features. A seventh compares the current transfer with a single-amount limit using strict greater-than. A query failure makes the six checks unavailable. A match from the independent check can still produce a completed block. The policy returns one recommendation or reports that no recommendation is available.
+Six rolling checks use historical features. A seventh compares the current transfer with a single-amount limit using strict greater-than. A failed query or an out-of-range aggregate makes the six checks unavailable. A match from the independent check can still produce a completed block. The policy returns one recommendation or reports that no recommendation is available.
 
 ## [Configurable evaluation](../technical-design/v2.md#configurable-evaluation)
 
@@ -82,4 +82,4 @@ With healthy dependencies, both V2 configurations must reproduce all seven V1 ru
 
 ## [Event synchronization](../technical-design/v2.md#event-synchronization)
 
-**Recovered V2.0 direction · Unimplemented.** A separate API call writes submitted activity, including blocked attempts, to ClickHouse. Evaluation accounts for the current event once. A caller relying on an earlier transfer waits for that transfer’s sync acknowledgment. The proposed retry contract requires stable identity and unchanged data. V1 has no such write endpoint.
+**Recovered V2.0 direction · Unimplemented.** A separate API call writes submitted activity, including blocked attempts, to ClickHouse. Evaluation accounts for the current event once. A caller relying on an earlier transfer waits for that transfer’s sync acknowledgment. The proposed retry contract requires stable identity and unchanged data. V1 has no such write endpoint. The original reason for preferring API sync remains undocumented.
