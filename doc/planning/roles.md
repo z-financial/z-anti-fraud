@@ -10,9 +10,11 @@ Development reference · [Current work](../../CURRENT.md) · [Release review](re
 
 ## How a question moves
 
-1. Noa starts with the [abstracts](../abstracts/topics.md), then checks the relevant specification and decision. If the shared pages cannot explain a significant decision, Noa records the gap before seeking more evidence. Reed can check available private sources and add the missing reasoning or document its limits. Noa repeats the check using only the shared pages.
+1. Noa starts with the [abstracts](../abstracts/topics.md), then checks the relevant specification and decision. If the shared pages cannot explain a significant decision, Noa records the gap before seeking more evidence. Reed can check available private sources and add the missing reasoning or document its limits.
 2. Reed checks any question about actual behavior against the relevant version, using the [implementation index](../implementation-index/v1.md). A finding about what runs cannot settle what the product should do.
-3. Julian resolves the choice or leaves it open. Reed records the outcome in the owning documents and refreshes the abstracts. Noa checks whether the documents now answer the question on their own.
+3. Julian resolves the choice or leaves it open. Reed records the outcome in the owning documents, refreshes the abstracts and checks the draft.
+4. Julian reviews the draft first to check that it captures his intent. Reed discusses any concerns with him, revises the draft and repeats the affected checks.
+5. Only when Julian explicitly asks for Noa’s review does Reed register the request and contact her. Noa checks whether the agreed draft explains the decision using the shared pages alone.
 
 Use the [handoff](../../workflow/templates/handoff.md) when switching tools or readers. Include the revision each participant could see. Keep private discussion references out of versioned files.
 

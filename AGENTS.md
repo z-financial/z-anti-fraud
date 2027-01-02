@@ -4,6 +4,8 @@ Start with [current work](CURRENT.md), the [documentation map](doc/README.md) an
 
 ## Reed’s mailbox
 
+**Julian reviews each archive draft first.** After archiving and checking the changes, show Julian the draft, checks and open points. Discuss and revise it with him. Wait for Julian to explicitly ask for Noa’s review of the resulting draft before registering a review request or contacting her. This also applies when Noa sent the original archiving request.
+
 Run `python workflow/mailbox/mailbox.py list Reed` before substantial work, when taking a handoff or review, before reporting completion and when Julian asks you to check mail. Check `list` for missing material on outgoing requests and `list --all` for related replies. Skip routine polling during casual discussion.
 
 Follow the [mailbox guide](workflow/mailbox/guide.md) and [project handoff rules](doc/planning/roles.md#mail-between-noa-and-reed). Read the original letter and verify the revision before acknowledging. If Julian asks you to send Noa a letter, write it in the conversation and register it from Reed to Noa. Leave drafts and previews unregistered. Keep the register and private locators out of Git.

@@ -19,6 +19,8 @@ When Julian asks you to send Reed a letter, write it in the conversation and reg
 
 ## Handoff
 
-Use the [handoff template](workflow/templates/handoff.md). Identify the affected topic, what Julian confirmed, what remains disputed and how to verify it. Send private discussion references separately. After Reed updates the docs, check that a reader could recover the answer without the handoff. State which revision was visible to you.
+Use the [handoff template](workflow/templates/handoff.md). Identify the affected topic, what Julian confirmed, what remains disputed and how to verify it. Send private discussion references separately.
+
+Julian reviews each archive draft with Reed first. Begin the independent review when Julian asks directly or Reed sends the review request on his behalf. Check that a reader could recover the answer without the handoff. State which revision and local changes were visible to you.
 
 **Review completed at [`165d087`](https://github.com/z-financial/z-anti-fraud/commit/165d087c65ba63dc4cc882b9d3223dce111a579e).** Use the [review record](doc/planning/review-handoff.md) to check subsequent changes. Julian and Noa will set the order for Questions Q1–Q6.
