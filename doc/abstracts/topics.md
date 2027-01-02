@@ -16,6 +16,10 @@ Retain the nullable counterparty field and V1 counting behavior. Require equival
 
 **Decisions D1–D7 · Confirmed by the project owner on 29 December 2026 · Planned for V2.** Support configurable historical membership checks and ignore unknown counterparty IDs in distinct counts. Use an internal revision to verify that each request sees one configuration. For the adaptability study, add a rule that blocks the ninth outgoing transfer in ten minutes. Measure each stage of the change and the total time to verified behavior. Compare healthy runs separately from partial failures.
 
+## [V2 activity naming](../decisions/transfer-evaluation.md#v2-activity-naming)
+
+**D8 · Confirmed by the project owner on 2 January 2027 for V2 design only.** Use `ActivityModel`, `ActivityPayload` and `ActivityType` for derived records. Keep `TransferLeg` as the transfer activity payload. Reserve `eventId` and `eventType` for the upstream occurrence and use `activityId` and `activityType` for its projections. V1 stays unchanged. Q6 remains open.
+
 ## [Deferred architecture questions](../decisions/transfer-evaluation.md#deferred-architecture-questions)
 
 **Questions Q1–Q6 · Deferred by the project owner.** The first three questions concern current-event access, ownership of projected values and configuration limits. The next three concern concurrent history reads, overlapping measurement intervals and event identity across producers. Decisions D1–D7 remain confirmed. The review suggestions below are proposals. None of these questions blocks the documentation merge.
@@ -67,6 +71,10 @@ Six rolling checks use historical features. A seventh compares the current trans
 **Proposed.** The router selects rules by event type. A coordinator collects their feature dependencies, retrieves the required aggregates and evaluates Drools rules against one consistent configuration. The decision policy combines the findings. The intended benefit is lower effort to change a supported policy. Performance and detection gains still require measurement.
 
 With healthy dependencies, both V2 configurations must reproduce all seven V1 rules with the same thresholds, units, history and decision policy. Two rules depend on whether a counterparty has already appeared in the window. A historical count alone cannot answer that question.
+
+## [Events, activities and features](../technical-design/v2.md#events-activities-and-features)
+
+**D8 · V2 names confirmed, implementation planned.** An `EventModel` describes a business occurrence. Each `ActivityModel` records one analytical perspective on it. Both legs of a transfer retain the upstream `eventId` and `eventType`. Each has its own `activityId` and a direction expressed by `activityType`. Features measure activity over eligible history. Q6 remains open on the scope of event ID uniqueness.
 
 ## [Counterparty compatibility](../technical-design/v2.md#counterparty-compatibility)
 

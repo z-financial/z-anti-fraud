@@ -50,6 +50,26 @@ The independent review approved the documentation at `4b0e675`. The following de
 | D6 | Require [healthy baseline equivalence](../research/evaluation.md#healthy-baseline) across V1, V2-A and V2-B. | A faster change is meaningful only if the starting policies agree. |
 | D7 | Run [partial query failures](../research/evaluation.md#resilience) as a separate resilience experiment. | Different query groupings can leave different evidence available. Preserve and explain differences. |
 
+## V2 activity naming
+
+<!-- SUMMARY:START -->
+> **Summary**
+>
+> **D8 · Confirmed by the project owner on 2 January 2027 for V2 design only.** Use `ActivityModel`, `ActivityPayload` and `ActivityType` for derived records. Keep `TransferLeg` as the transfer activity payload. Reserve `eventId` and `eventType` for the upstream occurrence and use `activityId` and `activityType` for its projections. V1 stays unchanged. Q6 remains open.
+<!-- SUMMARY:END -->
+
+### Why the names changed
+
+At `74d79b2`, the V1 [business event](../../src/main/java/com/example/zantifraud/event/model/EventModel.java) uses `eventId` for the submission. The [derived record](../../src/main/java/com/example/zantifraud/event/model/FeatureEvent.java) calls that same value `sourceEventId` and reuses `eventId` for the leg. The meaning of `eventType` also shifts from the business event to the leg direction. A reader tracing a retry or history exclusion has to know which model owns the field.
+
+The [earlier V2 identity proposal](../archive/6048a44/design/Z_Anti_Fraud_End_to_End_Design_V2.md#21-identity-and-activity-storage) already distinguished event and activity fields. Its [component examples](../archive/6048a44/design/Z_Anti_Fraud_End_to_End_Design_V2.md#6-component-interfaces) still used `FeatureEvent` and `FeaturePayload`. D8 adopts the field distinction and replaces those model names in the maintained [V2 design](../technical-design/v2.md#events-activities-and-features).
+
+### Why ActivityModel
+
+`Leg` describes a transfer well, so the transfer payload keeps the name `TransferLeg`. A generic record may also describe other kinds of behavior. `ActivityModel` pairs with `EventModel` and makes the projection explicit. `FeatureActivity` would tie the record to one consumer and blur the distinction between recorded behavior and a calculated measurement. The same activities could later support graph analysis or model training. Neither use is part of this decision.
+
+The [V1 contract](../risk-api-v1.md) and implementation remain the comparison baseline. The [adapter tests](../../src/test/java/com/example/zantifraud/event/mapping/TransferEventAdapterTest.java) illustrate the existing distinction for retries and self-transfers. D8 authorizes no schema migration or new API. Whether two producers may reuse the same `eventId` is still [Q6](../domain/transfers.md#identity-across-versions).
+
 ## Deferred architecture questions
 
 <!-- SUMMARY:START -->
