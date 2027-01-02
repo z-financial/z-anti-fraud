@@ -70,6 +70,26 @@ The [earlier V2 identity proposal](../archive/6048a44/design/Z_Anti_Fraud_End_to
 
 The [V1 contract](../risk-api-v1.md) and implementation remain the comparison baseline. The [adapter tests](../../src/test/java/com/example/zantifraud/event/mapping/TransferEventAdapterTest.java) illustrate the existing distinction for retries and self-transfers. D8 authorizes no schema migration or new API. Whether two producers may reuse the same `eventId` is still [Q6](../domain/transfers.md#identity-across-versions).
 
+## MySQL Inbox after V2.0
+
+<!-- SUMMARY:START -->
+> **Summary**
+>
+> **D9 · Confirmed by the project owner on 2 January 2027 · Unimplemented.** Defer the MySQL event Inbox so V2.0 can focus on the Feature Service, Rule Engine and their configuration. A later release must introduce the Inbox. The release and design remain open. This decision leaves the choice of transport separate.
+<!-- SUMMARY:END -->
+
+### Why defer the Inbox
+
+The [earlier design](../archive/6048a44/design/ClickHouse_Deduplication_Design_V1.md#3-architecture) put a MySQL Inbox behind the sync API. It could compare a retry with the accepted payload and reject conflicting content. It also required durable admission, a worker to deliver accepted events to ClickHouse and recovery when delivery was uncertain. Acknowledging admission alone could not tell a caller when a feature query would see the event.
+
+The owner chose to keep V2.0 simple so the team can concentrate on configuring features and rules, validating their dependencies and evaluating them together. The [direct write design](../technical-design/v2.md#event-synchronization) leaves retry and payload consistency with the producer. This reduces the ingestion work in V2.0 at the cost of independent conflict detection. MySQL remains part of the [configuration proposal](../archive/6048a44/design/Z_Anti_Fraud_End_to_End_Design_V2.md#5-startup-and-mysql-configuration-storage).
+
+### What changed and what remains open
+
+On 12 November 2026 the owner explicitly excluded the Inbox and Kafka from V2.0. The [13 November design](../archive/6048a44/design/Z_Anti_Fraud_End_to_End_Design_V2.md#22-write-acknowledgment-and-retries) records the resulting write path. The simplicity rationale comes from the owner's January clarification. The November record establishes scope alone. An HTTP API can write to an Inbox, so the original reason for preferring HTTP over Kafka remains unverified.
+
+The owner requires a MySQL Inbox after V2.0. When scheduling that work, decide how to detect conflicting retries, recover interrupted deliveries and establish when data is visible to readers. The earlier worker design is one option. D9 selects neither a delivery mechanism nor an identity key. [Q6](../domain/transfers.md#identity-across-versions) remains open.
+
 ## Deferred architecture questions
 
 <!-- SUMMARY:START -->

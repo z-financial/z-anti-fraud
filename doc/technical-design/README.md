@@ -7,6 +7,7 @@ These documents trace a request through the service, including its dependencies 
 | [V1 evaluation](v1.md) | Implemented at `6048a44` | Tracing a request, rule priority or a missing history result |
 | [V1 API](../risk-api-v1.md) | Existing contract | Looking up exact wire types, errors, rule keys and configuration defaults |
 | [V2 events, activities and features](v2.md#events-activities-and-features) | Confirmed names · Planned implementation | Tracing one submission through two activities or comparing V1 and V2 fields |
-| [V2 configuration and synchronization](v2.md) | Planned experiments | [Routing](v2.md#routing-and-dependencies), [counterparty compatibility](v2.md#counterparty-compatibility), [concurrent reads](v2.md#concurrent-counterparty-observations) and [snapshot verification](v2.md#snapshot-verification) |
+| [V2 configuration](v2.md) | Planned experiments | [Routing](v2.md#routing-and-dependencies), [counterparty compatibility](v2.md#counterparty-compatibility), [concurrent reads](v2.md#concurrent-counterparty-observations) and [snapshot verification](v2.md#snapshot-verification) |
+| [Event synchronization](v2.md#event-synchronization) | Planned direct writes in V2.0 | Checking retry behavior, conflict detection and the future MySQL Inbox |
 
 Use the [implementation index](../implementation-index/v1.md) to locate critical code. The [archive](../archive/README.md) retains earlier component designs.

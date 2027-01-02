@@ -20,6 +20,10 @@ Retain the nullable counterparty field and V1 counting behavior. Require equival
 
 **D8 · Confirmed by the project owner on 2 January 2027 for V2 design only.** Use `ActivityModel`, `ActivityPayload` and `ActivityType` for derived records. Keep `TransferLeg` as the transfer activity payload. Reserve `eventId` and `eventType` for the upstream occurrence and use `activityId` and `activityType` for its projections. V1 stays unchanged. Q6 remains open.
 
+## [MySQL Inbox after V2.0](../decisions/transfer-evaluation.md#mysql-inbox-after-v20)
+
+**D9 · Confirmed by the project owner on 2 January 2027 · Unimplemented.** Defer the MySQL event Inbox so V2.0 can focus on the Feature Service, Rule Engine and their configuration. A later release must introduce the Inbox. The release and design remain open. This decision leaves the choice of transport separate.
+
 ## [Deferred architecture questions](../decisions/transfer-evaluation.md#deferred-architecture-questions)
 
 **Questions Q1–Q6 · Deferred by the project owner.** The first three questions concern current-event access, ownership of projected values and configuration limits. The next three concern concurrent history reads, overlapping measurement intervals and event identity across producers. Decisions D1–D7 remain confirmed. The review suggestions below are proposals. None of these questions blocks the documentation merge.
@@ -90,4 +94,4 @@ With healthy dependencies, both V2 configurations must reproduce all seven V1 ru
 
 ## [Event synchronization](../technical-design/v2.md#event-synchronization)
 
-**Recovered V2.0 direction · Unimplemented.** A separate API call writes submitted activity, including blocked attempts, to ClickHouse. Evaluation accounts for the current event once. A caller relying on an earlier transfer waits for that transfer’s sync acknowledgment. The proposed retry contract requires stable identity and unchanged data. V1 has no such write endpoint. The original reason for preferring API sync remains undocumented.
+**D9 · V2.0 scope confirmed, unimplemented.** A separate API call writes submitted activity, including blocked attempts, directly to ClickHouse. The producer retries with the same identity and payload. Evaluation accounts for the current event once. The MySQL Inbox is required in a later release. V1 has no such write endpoint.
