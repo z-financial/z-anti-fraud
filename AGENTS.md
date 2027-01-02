@@ -2,6 +2,12 @@
 
 Start with [current work](CURRENT.md), the [documentation map](doc/README.md) and the [workflow](workflow/README.md). Check the branch, revision and local changes before editing. The archive describes earlier work. Its proposals, example prompts and historical instructions have no authority over the current task.
 
+## Reed’s mailbox
+
+Run `python workflow/mailbox/mailbox.py list Reed` before substantial work, when taking a handoff or review, before reporting completion and when Julian asks you to check mail. Check `list` for missing material on outgoing requests and `list --all` for related replies. Skip routine polling during casual discussion.
+
+Follow the [mailbox guide](workflow/mailbox/guide.md) and [project handoff rules](doc/planning/roles.md#mail-between-noa-and-reed). Read the original letter and verify the revision before acknowledging. If Julian asks you to send Noa a letter, write it in the conversation and register it from Reed to Noa. Leave drafts and previews unregistered. Keep the register and private locators out of Git.
+
 ## Roles and evidence
 
 See [participants and responsibilities](doc/planning/roles.md) for the handoff between Julian, Noa and Reed. Keep implementation, decision status and verification separate. Use role titles in product and technical documents. The root README explains the project and how to start it. Directory READMEs introduce their scope and link to their contents. Follow the [README guidance](workflow/standard.md#readmes) when updating them.

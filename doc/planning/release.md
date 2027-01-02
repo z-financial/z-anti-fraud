@@ -11,7 +11,7 @@
 
 ## Before publishing
 
-- Build the release from an explicit list of approved files. Keep `AGENTS.md`, `NOA.md`, `CURRENT.md`, development planning, historical archives and private handoffs out of user-facing packages by default.
+- Build the release from an explicit list of approved files. Keep `AGENTS.md`, `NOA.md`, `CURRENT.md`, development planning, historical archives and private handoffs out of user-facing packages by default. Exclude `workflow/mailbox/.local/` from every export, including standalone workflow copies.
 - Check examples, personal names, data rights, local settings, draft claims and references to unpublished files. Generate abstracts only from included topics or omit the collection.
 - Open the exported README and follow its links in the release copy. Verify that the setup guide and contract match the shipped version. Record the revision, audience and approved file list.
 - Review repository visibility separately. Omitting files from a package leaves the development repository and its Git history accessible to anyone with repository access.

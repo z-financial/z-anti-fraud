@@ -12,5 +12,6 @@
 | [D1–D7](doc/decisions/transfer-evaluation.md#december-review-decisions) | Confirmed directions remain unchanged. V2 is planned. | Keep [Q1–Q6](doc/decisions/transfer-evaluation.md#deferred-architecture-questions) open. Record choices as they are agreed. |
 | [V1](doc/technical-design/v1.md) | Seven rules use preloaded history. The caller owns execution. Global event identity remains the public contract. | Live verification of null counterparty history remains outstanding. |
 | [Research](doc/research/evaluation.md) | Require healthy equivalence before adding the ninth-transfer rule. Measure partial failures separately. | Timing boundaries remain proposed. The historical build is unidentified. No V2 results yet. |
+| [Noa and Reed’s mailbox](doc/planning/roles.md#mail-between-noa-and-reed) | Workflow 1.5 adds a [local register](workflow/mailbox/guide.md) for handoffs. Synthetic round trips passed on Windows. | On the first real exchange, confirm both participants see the same register, can read the original letters and agree on the revision under review. |
 
 The MSc prototype remains independent of live Z-Financial integration. See the [migration queue](doc/planning/migration.md) and [release review](doc/planning/release.md).

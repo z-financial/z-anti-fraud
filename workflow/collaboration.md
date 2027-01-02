@@ -6,6 +6,12 @@
 
 The owner decides scope and contested trade-offs. The design reviewer challenges assumptions and compares alternatives using the documentation. The engineer maintains the published design, checks actual behavior and records verification limits. One person can fulfill multiple roles.
 
+## Exchange a handoff
+
+Use the [local mailbox](mailbox/guide.md) when participants share a checkout. A letter in a conversation preserves context, but the recipient may have no way to find it. Registering the request and location lets the recipient find outstanding work without duplicating whole conversations or asking the owner to relay every message. The trade-off is that each participant must check mail and have access to the material.
+
+Use the [handoff template](templates/handoff.md) for the substance of the exchange, including when a [fallback channel](mailbox/guide.md#when-access-is-limited) is needed. A completed handoff can still leave a design choice open.
+
 ## Capture a discussion
 
 1. State the question and version. Check the owning page, effective decisions and rejected alternatives. Reuse the thread of an existing issue when the scope matches.

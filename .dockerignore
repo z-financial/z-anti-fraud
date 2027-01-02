@@ -6,6 +6,7 @@ mvnw
 mvnw.cmd
 target
 doc
+workflow/mailbox/.local
 HELP.md
 README.md
 .env

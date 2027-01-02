@@ -6,6 +6,7 @@
 
 - Read the diff and inventory new files. Confirm that examples, archives and generated views contain only material appropriate to their audience.
 - Run `python workflow/scripts/abstracts.py --check` and `git diff --check`. Check relative links, heading anchors, case, figures and any archive inventory. Confirm that code links still identify the intended behavior. Inspect untracked files separately.
+- For mailbox changes, run `python workflow/mailbox/test_mailbox.py -v`. Confirm that Git ignores the [local register](mailbox/guide.md#first-use) and that exports omit the entire private directory. Use temporary copies for test letters.
 - Walk a normal path, a boundary and a failure. Check relevant tests when behavior changes. List tests actually executed and distinguish unverified cases. Do not infer measured performance from design targets.
 - Ask a reviewer to find the controlling rule, explain its rationale and identify one uncertainty from the documents alone. Report the visible revision and any differences from the engineer’s checkout.
 

@@ -2,6 +2,8 @@
 
 Keep sensitive sources in the private workspace. Publish only the resulting shareable conclusions.
 
+When using the [local mailbox](../mailbox/guide.md#send-and-answer), put the letter ID first, then the date, sender, recipient and request. Keep the details below in the conversation. Register only the request and location. Link an actionable reply to the original ID and record its outcome separately.
+
 ## Reviewer to engineer
 
 - Project, revision visible, question and affected topic

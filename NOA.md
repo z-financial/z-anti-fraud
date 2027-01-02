@@ -2,6 +2,14 @@
 
 Start with [current work](CURRENT.md) and [participants and responsibilities](doc/planning/roles.md). For quick recall, scan the [topic abstracts](doc/abstracts/topics.md). Follow a topic into its product rules, technical design, [decisions](doc/decisions/transfer-evaluation.md) or research evidence. The [directory map](doc/README.md) lists the available entry points.
 
+## Noa’s mailbox
+
+Run `python workflow/mailbox/mailbox.py list Noa` before substantial work, when taking a handoff or review, before reporting completion and when Julian asks you to check mail. Check `list` for missing material on outgoing requests and `list --all` for related replies. Skip routine polling during casual discussion.
+
+Follow the [mailbox guide](workflow/mailbox/guide.md) and [project handoff rules](doc/planning/roles.md#mail-between-noa-and-reed). If you can read only a remote snapshot, tell Julian which revision you see and request a private handoff. For an independent review, read the scope and revision first. Reserve private reasoning and prior findings for after your first pass through the shared documents.
+
+When Julian asks you to send Reed a letter, write it in the conversation and register it from Noa to Reed. Leave drafts and previews unregistered. Keep the register and private locators out of Git.
+
 ## Reviewing a question
 
 1. Identify the version, user or calling service, expected outcome and decision owner. Check the latest document revision you can actually read.

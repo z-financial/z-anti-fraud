@@ -4,7 +4,7 @@
 
 ## Adopt in another project
 
-1. Copy `workflow/` as a unit. Identify the existing documentation root, authoritative contracts, owners, language, audience and private storage. Reuse existing paths when they already serve the purpose.
+1. Copy the versioned contents of `workflow/`, including the mailbox ignore rules. Exclude `mailbox/.local/` and any other private files. Identify the existing documentation root, authoritative contracts, owners, language, audience and private storage. Reuse existing paths when they already serve the purpose.
 2. Follow [migration](migration.md) before reorganizing older documents. Record the source revision, local changes and unresolved evidence gaps.
 3. Create the [entry points](#what-to-put-in-the-entry-points) and a directory map. Name the people or agents fulfilling each role. Put private discussions and restricted artifacts in approved storage outside the shareable tree.
 4. Choose one consequential user scenario. Write a [product specification](templates/product.md), [technical design](templates/technical-design.md) and [selective implementation index](templates/implementation-index.md). Use the [worked example](examples/inventory-reservation.md) to check the level of detail.
@@ -47,6 +47,8 @@ Introduce each documentation directory with a [README and index](standard.md#rea
 | Directory README | Purpose, scope and a short index of the contents or a link to a larger index |
 
 Configure each participant with the repository, branch and entry point they can read. Verify access by asking for the same topic and revision. If a reader has only a snapshot, state its revision and any unsynchronized work. Keep project identity and preferences in configuration. Keep durable knowledge in versioned documents.
+
+For participants sharing a checkout, follow [mailbox setup](mailbox/guide.md#first-use). Put each participant’s check command and the agreed fallback channel in their entry point. Exclude local mail from build contexts and exports. A shared remote alone cannot carry the local register.
 
 ## Adoption test
 

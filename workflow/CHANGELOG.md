@@ -1,5 +1,9 @@
 # Workflow changes
 
+## 1.5
+
+Add a [local mailbox](mailbox/README.md) for discovering requests and tracking replies across conversations. The [handoff template](templates/handoff.md) still works without a shared checkout. To adopt the mailbox, copy the tool and its ignore rules without local data, follow [first use](mailbox/guide.md#first-use) and add the check commands to both participants’ guides.
+
 ## 1.4
 
 Show each summary as a labeled blockquote in Markdown preview. Update the generator before adopting the [new format](standard.md#one-maintained-copy) in product, technical and decision pages. Existing plain summaries still work. The generated overview keeps the same text.
