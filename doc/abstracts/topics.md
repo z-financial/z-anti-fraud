@@ -6,6 +6,10 @@ Generated from the linked documents. Follow a heading for details. Edit the sour
 
 **Accepted in the 6 November 2026 decision.** Z-Anti-Fraud evaluates suspicious behavior. Z-Exchange owns execution and mandatory limits. A dedicated quota service would use authoritative transactional state for reservations and releases. An analytical history read can lag concurrent submissions, so a clear risk recommendation cannot guarantee quota availability. The decision establishes ownership. It does not show that live integration has been delivered.
 
+## [ClickHouse or MongoDB for V1 history](../decisions/transfer-evaluation.md#clickhouse-or-mongodb-for-v1-history)
+
+**Implemented in V1 · Rationale reconstructed from the 2026 record.** The owner expected frequent sums and distinct counts over a large, growing event history. Advisory checks could tolerate some delay. ClickHouse fits that workload. MongoDB could also serve indexed account queries and simplify a deployment that needed durable decision and retry records. V1 reads preloaded history and stores no decisions. Demo 1 measured only the ClickHouse path.
+
 ## [RQ2 comparison baseline](../decisions/transfer-evaluation.md#rq2-comparison-baseline)
 
 **Confirmed research design · V2 planned.** Compare three configurations with the same seven V1 transfer rules. V1 runs Java rules with thresholds loaded at startup. V2-A loads configurable features and Drools rules at startup. V2-B adds live activation. Comparing V1 with V2-A isolates the work of changing a policy. Comparing V2-A with V2-B measures the effect of removing the restart.
@@ -69,6 +73,10 @@ The amount alone can establish a violation. If the history lookup fails and the 
 **Implemented at `6048a44`.** The synchronous endpoint validates the event, derives two legs and queries the sender’s preloaded ClickHouse history once. V1 leaves event storage to an external process. Calling the evaluation endpoint repeatedly does not grow the history.
 
 Six rolling checks use historical features. A seventh compares the current transfer with a single-amount limit using strict greater-than. A failed query or an out-of-range aggregate makes the six checks unavailable. A match from the independent check can still produce a completed block. The policy returns one recommendation or reports that no recommendation is available.
+
+## [How V1 reads transfer history](../technical-design/v1.md#how-v1-reads-transfer-history)
+
+**Implemented in V1.** One ClickHouse statement reads seven days for the sender and calculates both seven-day and 24-hour observations. Account and time narrow the search. The full sorting key includes the leg ID so simultaneous transfers stay distinct. With immutable keys and payloads, `FINAL` counts a redelivered leg once before aggregation. It cannot detect conflicting payloads.
 
 ## [Configurable evaluation](../technical-design/v2.md#configurable-evaluation)
 

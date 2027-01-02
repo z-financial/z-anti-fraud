@@ -12,6 +12,29 @@
 
 [Original decision and rationale](../archive/6048a44/design/z-exchange-quota-antifraud-boundary.md) · [Current product scope](../product/transfer-risk.md)
 
+## ClickHouse or MongoDB for V1 history
+
+<!-- SUMMARY:START -->
+> **Summary**
+>
+> **Implemented in V1 · Rationale reconstructed from the 2026 record.** The owner expected frequent sums and distinct counts over a large, growing event history. Advisory checks could tolerate some delay. ClickHouse fits that workload. MongoDB could also serve indexed account queries and simplify a deployment that needed durable decision and retry records. V1 reads preloaded history and stores no decisions. Demo 1 measured only the ClickHouse path.
+<!-- SUMMARY:END -->
+
+### What the owner established
+
+In October 2026 the owner described events as statistical inputs and prioritized high read and write throughput and complex aggregates. On 6 November the owner expected aggregations to be more frequent than latest-record lookups. Examples included counts, distinct counts and sums over a time range, possibly grouped by type. The Feature Service would calculate features on demand. These were workload assumptions. A last login and an hourly sum were examples outside the eventual V1 transfer rules.
+
+The [6 November ownership decision](../archive/6048a44/design/z-exchange-quota-antifraud-boundary.md) names ClickHouse for history and places mandatory limits with a transactional quota service. The owner accepted some history lag for advisory checks. Two concurrent requests can therefore miss each other. On 9–10 November the owner requested ClickHouse integration and proposed indexing by account and event time. [The first Feature Service implementation](https://github.com/z-financial/z-anti-fraud/commit/106f882878428cf485bf01f0c62b1a31713afa6a) used that index for 24-hour outgoing totals. The [seven-day and counterparty checks](#why-the-earlier-documents-differ) came later.
+
+### How the alternatives fit
+
+The [6–7 November comparison](../archive/6048a44/design-evaluation-v1.md#5-mongodb-versus-clickhouse) assessed both stores. It left the choice conditional. The following explains the fit in light of the delivered V1 scope.
+
+- **ClickHouse.** An append-heavy history and repeated aggregation favor reading selected columns for an account and time range. The [V1 query](../technical-design/v1.md#how-v1-reads-transfer-history) combines several calculations in one statement. Batching many small writes could reduce ingestion overhead, but waiting for a batch can delay visibility. V1 preloads rows externally, so evaluation exercises neither live ingestion nor its freshness trade-off.
+- **MongoDB.** A compound index could serve the same selective account and time windows. Unique keys and conditional updates could also keep retry state and decision records in one deployment. V1 creates a fresh evaluation on retry and has no durable decision store. Adding a second store would introduce delivery and recovery work. ClickHouse history deduplication alone cannot replay an earlier decision.
+
+The record establishes the workload and the selection. It leaves the owner's final weighting of the alternatives, expected write rate and acceptable lag unquantified. [Demo 1](../research/evaluation.md#what-demo-1-established) measured sequential requests against one million fixed rows. A performance comparison would need equivalent queries, account distributions, concurrent writes, visibility requirements and retry semantics on both stores. No such result was found.
+
 ## RQ2 comparison baseline
 
 <!-- SUMMARY:START -->

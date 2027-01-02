@@ -19,6 +19,10 @@ The [research proposal](../archive/6048a44/anti_fraud_diagrams/Anti_Fraud_Resear
 | RQ3 · Feedback | Compare decisions before and after reviewed outcomes | Label availability, temporal split and version linkage |
 | RQ4 · Multiple strategies | Rules alone versus rules plus a model | Same labeled population, precision, recall and false positives |
 
+### Cost of read-time replacement
+
+**Optional RQ1 proposal · No result or commitment.** The [earlier design](../archive/6048a44/design/ClickHouse_Deduplication_Design_V1.md#7-correct-feature-service-reads-with-final) suggested measuring the cost of `FINAL`. A controlled test could vary history size, duplicate rate and the number of unmerged parts. Compare latency, throughput and memory with and without `FINAL`, checking sums and recommendations against a deduplicated reference. The run without `FINAL` is a control that can [overcount amounts](../technical-design/v1.md#two-transfers-in-one-millisecond). Demo 1 provides neither this comparison nor a MongoDB baseline.
+
 ### Testing transfer policy
 
 **Why generated transfers.** The [Fraud Detection Handbook simulator](../archive/6048a44/Z_Anti_Fraud_Dataset_Descriptions_10/descriptions/01_Fraud_Detection_Handbook.md) pairs customers with payment terminals. Using a terminal as a recipient account would introduce an artificial relationship. Its fraud label also cannot predict whether a transfer crosses a configured limit. The owner chose controlled transfer histories for V1. Holding other rules clear, a total exactly at the limit should pass and one unit more should trigger a violation. These checks verify policy behavior. Fraud detection quality needs separate outcome evidence.
